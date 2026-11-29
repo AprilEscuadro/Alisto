@@ -1027,7 +1027,9 @@ def _send_approval_email(user, approved):
         ]
         text = '\n\n'.join(paragraphs)
         html = mailer.simple_html(heading, paragraphs)
-        return mailer.send(user.get('email'), subject, text, html, background=False)
+    # Outside the if/else: this used to sit inside the "else" (rejection) only,
+    # so an APPROVED account never got its email.
+    return mailer.send(user.get('email'), subject, text, html, background=False)
 
 
 @admin_bp.route('/users/<user_id>/archive', methods=['POST'])

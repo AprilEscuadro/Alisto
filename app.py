@@ -1791,7 +1791,9 @@ def _alert_card(row, elder, locations=None, phrases=None, sms_counts=None):
         'timestamp': _friendly_time(alert.get('date_triggered')),
         'created_iso': created.isoformat() if created else '',
         'location': (address
-                     or (f'{lat:.5f}, {lng:.5f}' if lat is not None else 'Location not recorded')),
+                     or (f'{lat:.5f}, {lng:.5f}' if lat is not None else '')
+                     or _location_from_lines(alert.get('lines'))
+                     or 'Location not recorded'),
         'gps_verified': lat is not None,
         'latitude': lat,
         'longitude': lng,
@@ -2938,10 +2940,28 @@ def _paginate(rows, page, per_page=ACTIVITY_PAGE_SIZE):
     }
 
 
+def _location_from_lines(lines):
+    """The place written in the alert's own text, for alerts that have no
+    saved GPS row. The device puts it in the alert's lines (the same text as
+    the SMS): "Location: Lahug, Cebu City (10.32,123.90)" for a fresh GPS fix,
+    or "Last known: Kamagayan, Cebu City (...) 2 days ago" when the fix was
+    old. Returns '' when the alert has neither (no GPS at all)."""
+    for line in lines or []:
+        text = str(line).strip()
+        low = text.lower()
+        if low.startswith('location:'):
+            return text.split(':', 1)[1].strip()
+        if low.startswith('last known:'):
+            return text
+    return ''
+
+
 def _fill_alert_locations(rows):
     """History rows for alerts often have no address saved on the row itself.
     For the rows given (one page only), take it from the alert's own location:
-    2 batched reads, at most one alert + one location per alert shown."""
+    2 batched reads, at most one alert + one location per alert shown. An
+    alert with no saved GPS row (the device had no fresh fix) falls back to the
+    place written in its text, so the Location column is not left blank."""
     need = [r for r in rows if r['type_filter'] == 'alert'
             and not r['location'] and r.get('ref_id')]
     if not need:
@@ -2950,15 +2970,19 @@ def _fill_alert_locations(rows):
         refs = [db.collection(ALERT_COLLECTION).document(i)
                 for i in {r['ref_id'] for r in need}]
         location_ids = {}
+        alert_lines = {}
         for doc in db.get_all(refs):
             if doc.exists:
-                location_ids[doc.id] = (doc.to_dict() or {}).get('location_id')
+                data = doc.to_dict() or {}
+                location_ids[doc.id] = data.get('location_id')
+                alert_lines[doc.id] = data.get('lines')
         locations = ac.alert_locations_bulk(db, location_ids.values())
         for r in need:
             lat, lng, address = locations.get(
                 location_ids.get(r['ref_id']), (None, None, None))
-            r['location'] = address or (
-                f'{lat:.5f}, {lng:.5f}' if lat is not None else '')
+            r['location'] = (address
+                             or (f'{lat:.5f}, {lng:.5f}' if lat is not None else '')
+                             or _location_from_lines(alert_lines.get(r['ref_id'])))
     except Exception as e:
         print(f'[history] could not look up alert locations: {e}')
 
