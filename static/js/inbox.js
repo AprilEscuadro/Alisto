@@ -51,6 +51,16 @@
         return p ? `url("${String(p).replace(/"/g, "%22")}")` : "";
     }
 
+    // Sets the photo AND how it fits, inline, so it never depends on the
+    // stylesheet being up to date (a cached old inbox.css showed the photo
+    // at full size, cropped to its top-left corner).
+    function setPhoto(node, css) {
+        node.style.backgroundImage = css;
+        node.style.backgroundSize = "cover";
+        node.style.backgroundPosition = "center";
+        node.style.backgroundRepeat = "no-repeat";
+    }
+
     const $ = (id) => document.getElementById(id);
     const inboxEl = $("inbox");
     const listEl = $("threadList");
@@ -204,7 +214,7 @@
             // The other person's photo in place of the type icon, when they have one.
             const photo = r.kind === "thread" ? photoCss(r.with_id) : "";
             const tile = el("span", `type-tile type-${r.type}${photo ? " has-photo" : ""}`);
-            if (photo) tile.style.backgroundImage = photo;
+            if (photo) setPhoto(tile, photo);
             else tile.appendChild(icon(TYPE_ICON[r.type] || "message-circle"));
 
             const text = el("span", "thread-text");
@@ -371,7 +381,7 @@
             const senderPhoto = photoCss(m.sender_id);
             if (senderPhoto) {
                 const av = el("span", "msg-av");
-                av.style.backgroundImage = senderPhoto;
+                setPhoto(av, senderPhoto);
                 from.appendChild(av);
             }
             from.appendChild(el("b", null, m.sender_name || "Unknown"));
