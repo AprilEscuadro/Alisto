@@ -158,12 +158,14 @@ def _excel(title, meta, summary, header, rows):
     return buf.getvalue()
 
 
-def build(fmt, slug, title, barangay, range_label, summary, header, rows):
-    """Flask Response with the report file, or None for an unknown format."""
+def build(fmt, slug, title, barangay, range_label, summary, header, rows,
+          scope=None):
+    """Flask Response with the report file, or None for an unknown format.
+    scope: replaces the "Barangay X" text (e.g. "All Cebu City")."""
     if fmt not in FORMATS:
         return None
     now = datetime.now(ac.PH_TIME)
-    meta = (f"Barangay {barangay or '-'}   |   Period: {range_label}   |   "
+    meta = (f"{scope or 'Barangay ' + (barangay or '-')}   |   Period: {range_label}   |   "
             f"Generated: {now.strftime('%b %d, %Y %I:%M %p')}")
     maker = {'pdf': _pdf, 'excel': _excel, 'word': _word}[fmt]
     data = maker(title, meta, summary, header, rows)

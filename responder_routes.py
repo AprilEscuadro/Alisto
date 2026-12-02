@@ -13,17 +13,20 @@ user_account/{id}        role 'responder', approval_status 'pending' | 'approved
 responder_profile/{id}   user_id, agency, position, agency_id_number,
                          valid_id_filename, valid_id_stored_as
 """
+import csv
+import io
 import time
 from collections import Counter
 from datetime import datetime, timedelta
 from functools import wraps
 
 from flask import (Blueprint, render_template, session, redirect, url_for,
-                   flash, request, jsonify, g)
+                   flash, request, jsonify, g, Response)
 
 import account_profile
 import alerts_common as ac
 import barangays as bg
+import bhw_export
 from bhw_routes import _address_parts, _fmt_date
 from database import db
 
@@ -86,19 +89,43 @@ def _responder_layout_context():
 
 # ---------- DATA (read once a minute, not once per tap) ----------
 
-_CACHE = {'at': 0.0, 'alerts': [], 'barangay_of': {}}
+_CACHE = {'at': 0.0, 'alerts': [], 'barangay_of': {}, 'birth_of': {}}
 _CACHE_SECONDS = 60
+
+# Age groups for the age chart (a resident's age on the day of the alert).
+AGE_GROUPS = [(0, 59, 'Under 60'), (60, 64, '60-64'), (65, 69, '65-69'),
+              (70, 74, '70-74'), (75, 79, '75-79'), (80, 84, '80-84'),
+              (85, 89, '85-89'), (90, 200, '90+')]
+
+
+def _birth_date(value):
+    """date from 'YYYY-MM-DD' (or a datetime); None when missing/invalid."""
+    if hasattr(value, 'date') and callable(value.date):
+        return value.date()
+    try:
+        return datetime.strptime(str(value or '')[:10], '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
+def _age_on(birth, day):
+    age = day.year - birth.year - ((day.month, day.day) < (birth.month, birth.day))
+    return age if 0 <= age <= 120 else None
 
 
 def _load():
     if time.time() - _CACHE['at'] < _CACHE_SECONDS and _CACHE['alerts']:
-        return _CACHE['alerts'], _CACHE['barangay_of']
+        return _CACHE['alerts'], _CACHE['barangay_of'], _CACHE['birth_of']
 
-    barangay_of = {}
+    barangay_of, birth_of = {}, {}
     for doc in db.collection('elder_profile').stream():
         elder = doc.to_dict() or {}
         barangay_of[doc.id] = bg.find_in_parts(
             _address_parts(elder.get('address')))
+        # Only the birth date is kept (to work out an age); never the name.
+        birth = _birth_date(elder.get('date_of_birth'))
+        if birth:
+            birth_of[doc.id] = birth
 
     alerts = []
     for doc in db.collection(ac.ALERT_COLLECTION).stream():
@@ -116,8 +143,9 @@ def _load():
             if alert.get('reason') == 'MEDICAL' else '',
         })
 
-    _CACHE.update(at=time.time(), alerts=alerts, barangay_of=barangay_of)
-    return alerts, barangay_of
+    _CACHE.update(at=time.time(), alerts=alerts, barangay_of=barangay_of,
+                  birth_of=birth_of)
+    return alerts, barangay_of, birth_of
 
 
 PERIODS = {'today': 'Today', 'week': 'This week', 'month': 'This month',
@@ -148,13 +176,17 @@ def period_range(period, start_text='', end_text=''):
     return None, None, 'All time'
 
 
-def aggregate(alerts, barangay_of, barangay='', start=None, end=None):
+def aggregate(alerts, barangay_of, barangay='', start=None, end=None,
+              birth_of=None):
     """Counts only. [alerts] items: {when, elder_id, trigger, false_alarm,
-    reason, condition}. start/end: dates (inclusive), None = no limit."""
+    reason, condition}. start/end: dates (inclusive), None = no limit.
+    birth_of: {elder_id: date of birth}, used only to count by age group."""
+    birth_of = birth_of or {}
     heat = [[0] * 8 for _ in range(7)]          # weekday x 3-hour block
     by_day, by_block = [0] * 7, [0] * 8
     monthly, ranking = Counter(), Counter()
     reasons, conditions = Counter(), Counter()
+    age_groups, age_sum, age_n = Counter(), 0, 0
     total = false_alarms = voice = button = 0
 
     for a in alerts:
@@ -178,6 +210,15 @@ def aggregate(alerts, barangay_of, barangay='', start=None, end=None):
         by_day[day] += 1
         by_block[block] += 1
         monthly[moment.strftime('%Y-%m')] += 1
+        birth = birth_of.get(a['elder_id'])
+        age = _age_on(birth, moment.date()) if birth else None
+        if age is None:
+            age_groups['Unknown'] += 1
+        else:
+            age_sum += age
+            age_n += 1
+            age_groups[next(label for low, high, label in AGE_GROUPS
+                            if low <= age <= high)] += 1
         if not a['false_alarm']:
             reasons[a.get('reason') or 'Not confirmed yet'] += 1
             if a.get('condition'):
@@ -206,6 +247,14 @@ def aggregate(alerts, barangay_of, barangay='', start=None, end=None):
         'heat_max': max((max(r) for r in heat), default=0),
         'day_names': DAY_NAMES,
         'block_labels': BLOCK_LABELS,
+        'by_day': by_day,
+        'by_block': by_block,
+        # Every group is listed (even 0) so the chart keeps the same shape.
+        'ages': [{'label': label, 'count': age_groups[label]}
+                 for _, _, label in AGE_GROUPS]
+        + ([{'label': 'Unknown', 'count': age_groups['Unknown']}]
+           if age_groups['Unknown'] else []),
+        'avg_age': round(age_sum / age_n) if age_n else None,
         'monthly': [{'month': datetime.strptime(m, '%Y-%m').strftime('%b %Y'),
                      'count': monthly[m]} for m in months],
         'ranking': [{'barangay': b, 'count': n}
@@ -230,24 +279,99 @@ def analytics():
     )
 
 
-@responder_bp.route('/analytics/data')
-@responder_required
-def analytics_data():
+def _filters():
+    """(barangay, start, end, period_label, error) from the query string.
+    Shared by the page data and the downloads so both use the same filters."""
     raw = request.args.get('barangay', '').strip()
     barangay = bg.canonical(raw) or ''
     if raw and not barangay:
-        return jsonify(success=False, message='Pick a barangay from the list.'), 400
+        return '', None, None, '', 'Pick a barangay from the list.'
     period = request.args.get('period', 'year')
     if period not in PERIODS:
         period = 'year'
     picked = period_range(period, request.args.get('start', ''),
                           request.args.get('end', ''))
     if picked is None:
-        return jsonify(success=False, message='Pick a valid start and end date.'), 400
+        return '', None, None, '', 'Pick a valid start and end date.'
     start, end, period_label = picked
-    alerts, barangay_of = _load()
+    return barangay, start, end, period_label, None
+
+
+@responder_bp.route('/analytics/data')
+@responder_required
+def analytics_data():
+    barangay, start, end, period_label, error = _filters()
+    if error:
+        return jsonify(success=False, message=error), 400
+    alerts, barangay_of, birth_of = _load()
     return jsonify(success=True, period_label=period_label,
-                   **aggregate(alerts, barangay_of, barangay, start, end))
+                   **aggregate(alerts, barangay_of, barangay, start, end,
+                               birth_of))
+
+
+def _export_table(d):
+    """(summary, header, rows) for the downloads. Counts only, same numbers as
+    the page."""
+    summary = [
+        ('Total emergencies', d['total']),
+        ('False alarms', f"{d['false_alarms']} ({d['false_alarm_rate']}% of alerts)"),
+        ('Busiest day', d['busiest_day'] or '-'),
+        ('Busiest time', d['busiest_block'] or '-'),
+        ('Most common reason', d['top_reason'] or '-'),
+        ('Average age of residents', d['avg_age'] if d['avg_age'] is not None else '-'),
+    ]
+    rows = []
+
+    def section(name, items):
+        rows.extend([name, label, count] for label, count in items)
+
+    section('Reason', [(r['label'], r['count']) for r in d['reasons']])
+    section('Medical condition', [(r['label'], r['count']) for r in d['conditions']])
+    section('Age group', [(r['label'], r['count']) for r in d['ages']])
+    section('How triggered', [('Voice', d['voice']), ('Button', d['button'])])
+    section('Day of the week', zip(d['day_names'], d['by_day']))
+    section('Time of day', zip(d['block_labels'], d['by_block']))
+    section('Month', [(r['month'], r['count']) for r in d['monthly']])
+    section('Barangay (top 10)', [(r['barangay'], r['count']) for r in d['ranking']])
+    return summary, ['Section', 'Item', 'Emergencies'], rows
+
+
+@responder_bp.route('/analytics/export/<fmt>')
+@responder_required
+def analytics_export(fmt):
+    """PDF / Excel / Word / CSV of what the page is showing (same filters)."""
+    if fmt not in bhw_export.FORMATS and fmt != 'csv':
+        flash('Unknown download format.', 'error')
+        return redirect(url_for('responder.analytics'))
+    barangay, start, end, period_label, error = _filters()
+    if error:
+        flash(error, 'error')
+        return redirect(url_for('responder.analytics'))
+
+    alerts, barangay_of, birth_of = _load()
+    data = aggregate(alerts, barangay_of, barangay, start, end, birth_of)
+    summary, header, rows = _export_table(data)
+    scope = f'Barangay {barangay}' if barangay else 'All Cebu City'
+
+    if fmt == 'csv':
+        buffer = io.StringIO()
+        writer = csv.writer(buffer)
+        writer.writerow(['Emergency Analytics', scope, period_label])
+        writer.writerow([])
+        writer.writerow(['Summary', 'Value'])
+        writer.writerows(summary)
+        writer.writerow([])
+        writer.writerow(header)
+        writer.writerows(rows)
+        filename = f"alisto-responder-analytics-{datetime.now(ac.PH_TIME).strftime('%Y-%m-%d')}.csv"
+        return Response(
+            '﻿' + buffer.getvalue(),       # BOM so Excel reads it as UTF-8
+            mimetype='text/csv; charset=utf-8',
+            headers={'Content-Disposition': f'attachment; filename={filename}'})
+
+    return bhw_export.build(fmt, 'responder-analytics', 'Emergency Analytics',
+                            barangay, period_label, summary, header, rows,
+                            scope=scope)
 
 
 # ---------- MY PROFILE (same behaviour as the BHW/family page) ----------
