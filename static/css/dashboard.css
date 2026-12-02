@@ -1436,6 +1436,47 @@ body.modal-open {
   font-size: 14px;
 }
 
+/* While an emergency is open the loved one's pin turns red and sends out
+   waves, like the pin in the mobile app. The waves live on the wrapper
+   (not the avatar) because a photo avatar is an <img>, which cannot hold
+   pseudo-elements. */
+.map-avatar-icon-wrapper.is-emergency .map-avatar-marker {
+  border-color: #dc2626;
+  box-shadow: 0 4px 14px rgba(220, 38, 38, 0.55);
+}
+
+.map-avatar-icon-wrapper.is-emergency .map-avatar-initials {
+  background: #dc2626;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .map-avatar-icon-wrapper.is-emergency::before,
+  .map-avatar-icon-wrapper.is-emergency::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid #dc2626;
+    pointer-events: none;
+    animation: map-avatar-wave 2s ease-out infinite;
+  }
+
+  .map-avatar-icon-wrapper.is-emergency::after {
+    animation-delay: 1s;
+  }
+}
+
+@keyframes map-avatar-wave {
+  from {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
 /* ============================================================
    HEADER AVATAR — shows the Firestore photo when one is set.
    ============================================================ */

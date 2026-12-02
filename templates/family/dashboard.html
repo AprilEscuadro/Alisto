@@ -311,6 +311,7 @@
                 data-lng="{{ location.longitude }}"
                 data-photo="{{ loved_one.photo_url or '' }}"
                 data-initials="{{ loved_one.initials }}"
+                data-emergency="{{ 1 if loved_one.pill_class == 'emergency' else 0 }}"
               ></div>
               {% else %}
               <div class="location-map location-map-empty">
@@ -544,14 +545,23 @@
           ? `<img src="${photo}" class="map-avatar-marker" alt="" />`
           : `<div class="map-avatar-marker map-avatar-initials">${initials}</div>`;
 
+        const emergency = mapEl.dataset.emergency === "1";
         const avatarIcon = L.divIcon({
           html: avatarHtml,
-          className: "map-avatar-icon-wrapper",
+          className:
+            "map-avatar-icon-wrapper" + (emergency ? " is-emergency" : ""),
           iconSize: [44, 44],
           iconAnchor: [22, 44],
         });
 
-        L.marker([lat, lng], { icon: avatarIcon }).addTo(map);
+        const marker = L.marker([lat, lng], { icon: avatarIcon }).addTo(map);
+
+        // The alert watcher announces every poll. An emergency that opens
+        // (or is answered) while this page is up turns the pin red (or back).
+        window.addEventListener("alisto:open-alerts", function (e) {
+          const el = marker.getElement();
+          if (el) el.classList.toggle("is-emergency", e.detail.count > 0);
+        });
       })();
     </script>
 

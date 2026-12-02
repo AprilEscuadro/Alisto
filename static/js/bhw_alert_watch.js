@@ -173,6 +173,8 @@
         }
         save(SEEN, seen);
         setCount(open.length);
+        // Pages can react to the open-alert count (the family map pin turns red).
+        window.dispatchEvent(new CustomEvent("alisto:open-alerts", { detail: { count: open.length } }));
         renderPanel(open);
         // Shared bell (BHW + Admin): refresh its count/list, and pop it open
         // when a NEW emergency arrives.
