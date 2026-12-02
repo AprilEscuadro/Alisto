@@ -301,6 +301,15 @@ def _alert_rows(alerts, elders, lookups=True):
         type_key = 'emergency'
         lat, lng, _address = locations.get(
             alert.get('location_id'), (None, None, None))
+        # Where the device was when it was pressed (its GPS fix) is shown
+        # first; the registered address is the fallback for an alert without
+        # one, and only then is "GPS verified" left off.
+        if lat is not None and lng is not None:
+            place = ((_address or '').strip() or f'{lat:.5f}, {lng:.5f}')
+            place_detail = f'{place} (GPS {lat:.5f}, {lng:.5f})'
+        else:
+            place = _short_address(elder.get('address'), parts_wanted=2)
+            place_detail = _short_address(elder.get('address'))
         trigger = (alert.get('trigger_type') or 'VOICE').lower()
 
         rows.append({
@@ -320,6 +329,8 @@ def _alert_rows(alerts, elders, lookups=True):
             'time': ac.fmt_time(alert.get('date_triggered')),
             'full_time': _fmt_datetime(alert.get('date_triggered')),
             'address': _short_address(elder.get('address')),
+            'place': place,
+            'place_detail': place_detail,
             # Shorter form for the alerts table, where the column is narrow.
             'location': _short_address(elder.get('address'), parts_wanted=2),
             'device': alert.get('device_id') or '—',
