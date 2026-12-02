@@ -1874,6 +1874,12 @@ html[data-theme="dark"] .alerts-table tbody tr.row-checked td {
 /* ============ MAP VIEW SIDE LIST: pages instead of a long scroll ============ */
 .map-side {
   max-height: none;
+  /* admin.css gives .map-side "contain: size" so the admin's side panel
+     follows the map's height. Here the panel is only as tall as its rows
+     (4 per page), and with that rule it collapsed to its title and the
+     residents were drawn outside the card, so it looked empty. */
+  contain: none;
+  overflow: visible;
 }
 
 .map-list {

@@ -477,7 +477,8 @@ def dashboard():
     # Only the 3 alerts the "Recent Alerts" card shows are read; the active
     # count comes from the open alerts already kept in memory (0 reads).
     alert_rows = _alert_rows(_alerts_for(set(elders), limit=3), elders)
-    rows = _elderly_rows(elders, _open_alerts_by_elder(elders))
+    rows = _with_live_locations(
+        _elderly_rows(elders, _open_alerts_by_elder(elders)))
     with_device = [r for r in rows if r['device_status'] != 'none']
 
     stats = {
@@ -660,6 +661,21 @@ def bulk_update_alerts():
     return redirect(url_for('bhw.alerts'))
 
 # ---------- ELDERLY USERS ----------
+
+
+def _with_live_locations(rows):
+    """Puts each resident's latest GPS position on their row. The Pi writes
+    live GPS to the device_location collection; the device document itself
+    never carries a latitude/longitude, so reading it there always found
+    nothing and the map showed nobody. One small query (1 read) per device."""
+    for row in rows:
+        if not row['device_ids']:
+            continue
+        lat, lng, _address, _when = ac.latest_device_location(
+            db, row['device_ids'][0])
+        if lat is not None and lng is not None:
+            row['latitude'], row['longitude'] = lat, lng
+    return rows
 
 
 def _alert_counts_by_elder(elder_ids):
@@ -892,7 +908,8 @@ def add_elderly_submit():
 @bhw_required
 def map_view():
     elders = _elders_in_barangay(g.barangay)
-    rows = _elderly_rows(elders, _open_alerts_by_elder(elders))
+    rows = _with_live_locations(
+        _elderly_rows(elders, _open_alerts_by_elder(elders)))
 
     points = [{
         'id': r['id'],
