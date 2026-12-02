@@ -2106,6 +2106,29 @@ def update_alert_status(alert_id, action):
     return redirect(back)
 
 
+@admin_bp.route('/emergency-logs/<alert_id>/delete', methods=['POST'])
+@admin_required
+def delete_alert(alert_id):
+    """Permanently removes one alert (test data, wrong entries) together with
+    its SMS notification rows and status history. Admin only. The family
+    History page keeps its own activity entries; those are not touched."""
+    back = request.referrer or url_for('admin.emergency_logs')
+    ref = db.collection(ac.ALERT_COLLECTION).document(alert_id)
+    if not ref.get().exists:
+        flash('That alert no longer exists.', 'error')
+        return redirect(back)
+
+    batch = db.batch()
+    for coll in (ac.NOTIFICATION_COLLECTION, ac.STATUS_HISTORY_COLLECTION):
+        for doc in db.collection(coll).where('alert_id', '==', alert_id).stream():
+            batch.delete(doc.reference)
+    batch.delete(ref)
+    batch.commit()
+    ac._forget_fallback()       # stop it ringing from the cached open list
+    flash('Alert deleted permanently.', 'success')
+    return redirect(back)
+
+
 @admin_bp.route('/emergency-logs/<alert_id>/reason', methods=['POST'])
 @admin_required
 def set_alert_reason(alert_id):

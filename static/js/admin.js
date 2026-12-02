@@ -165,6 +165,12 @@
           message: `${who}, and the serial becomes available for someone else.`,
           okLabel: 'Unregister', danger: true,
         };
+      } else if (form.classList.contains('js-confirm-delete-alert')) {
+        request = {
+          title: `Delete ${form.dataset.code}?`,
+          message: 'This alert and its SMS records and status history will be permanently deleted. This cannot be undone.',
+          okLabel: 'Delete permanently', danger: true,
+        };
       } else if (form.classList.contains('js-confirm-delete-user')) {
         const kind = form.dataset.type;
         const what = {

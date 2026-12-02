@@ -200,6 +200,10 @@
                   <i data-lucide="stethoscope"></i> {{ 'Edit reason' if row.reason_confirmed else 'Set reason' }}
                 </button>
                 {% endif %}
+                <form method="POST" action="{{ url_for('admin.delete_alert', alert_id=row.id) }}"
+                      class="js-confirm-delete-alert" data-code="{{ row.code }}">
+                  <button type="submit" class="text-red" role="menuitem"><i data-lucide="trash-2"></i> Delete</button>
+                </form>
               </div>
             </div>
           </td>
