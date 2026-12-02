@@ -29,14 +29,6 @@
   .rsp-bar .track { height: 10px; background: var(--gray-bg); border-radius: 99px; overflow: hidden; }
   .rsp-bar .fill { display: block; height: 100%; background: var(--admin-primary); border-radius: 99px; }
   .rsp-bar .num { text-align: right; color: var(--admin-muted); font-variant-numeric: tabular-nums; }
-  .rsp-cols { display: flex; align-items: flex-end; gap: 6px; height: 170px; padding-top: 6px; }
-  .rsp-col { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
-  .rsp-col .num { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; margin-bottom: 3px; }
-  .rsp-col .col { width: 100%; max-width: 44px; background: var(--admin-primary); border-radius: 6px 6px 0 0; min-height: 2px; }
-  .rsp-col .col.zero { background: var(--gray-bg); }
-  .rsp-col-labels { display: flex; gap: 6px; margin-top: 6px; border-top: 1px solid var(--admin-border); padding-top: 6px; }
-  .rsp-col-labels span { flex: 1; min-width: 0; text-align: center; font-size: 10px; color: var(--admin-muted); line-height: 1.2; }
-  .rsp-age-note { font-size: 12px; color: var(--admin-muted); margin: 10px 0 0; }
   .rsp-head-actions { display: flex; align-items: center; gap: 8px; }
   .rsp-empty { color: var(--admin-muted); font-size: 14px; padding: 6px 0; margin: 0; }
   .rsp-note { font-size: 12px; color: var(--admin-muted); text-align: center; margin: 18px 0 10px; }
@@ -124,11 +116,6 @@
   </section>
 
   <section class="admin-card rsp-card">
-    <h2>Age of the residents in emergencies</h2>
-    <div id="ageWrap"></div>
-  </section>
-
-  <section class="admin-card rsp-card">
     <h2>Day and time (darker = more emergencies)</h2>
     <div id="heatWrap"></div>
   </section>
@@ -170,20 +157,6 @@
     }).join('');
   }
 
-  // Column chart: one column per age group (age on the day of the alert).
-  function renderAges(d) {
-    if (!d.total) { $r('ageWrap').innerHTML = '<p class="rsp-empty">No emergencies recorded here yet.</p>'; return; }
-    var max = Math.max.apply(null, d.ages.map(function (a) { return a.count; })) || 1;
-    var cols = d.ages.map(function (a) {
-      var h = a.count ? Math.max(4, Math.round(100 * a.count / max * 0.82)) : 0;
-      return '<div class="rsp-col" title="' + esc(a.label) + ': ' + a.count + '"><span class="num">' + (a.count || '') +
-        '</span><span class="col' + (a.count ? '' : ' zero') + '" style="height:' + (a.count ? h + '%' : '2px') + '"></span></div>';
-    }).join('');
-    var labels = d.ages.map(function (a) { return '<span>' + esc(a.label) + '</span>'; }).join('');
-    $r('ageWrap').innerHTML = '<div class="rsp-cols">' + cols + '</div><div class="rsp-col-labels">' + labels + '</div>' +
-      (d.avg_age !== null ? '<p class="rsp-age-note">Average age: ' + d.avg_age + ' years old</p>' : '');
-  }
-
   function renderHeat(d) {
     if (!d.total) { $r('heatWrap').innerHTML = '<p class="rsp-empty">No emergencies recorded here yet.</p>'; return; }
     var html = '<table class="rsp-heat"><thead><tr><th class="day"></th>' +
@@ -209,7 +182,6 @@
     $r('sReason').textContent = d.top_reason || '-';
     $r('reasonWrap').innerHTML = bars(d.reasons, 'label');
     $r('conditionWrap').innerHTML = bars(d.conditions, 'label');
-    renderAges(d);
     renderHeat(d);
     $r('triggerWrap').innerHTML = d.total
       ? bars([{ label: 'Voice', count: d.voice }, { label: 'Button', count: d.button }], 'label')
