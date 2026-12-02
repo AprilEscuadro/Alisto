@@ -219,6 +219,13 @@
         }, document.hidden ? HIDDEN_POLL_MS : POLL_MS);
     }
 
+    // After any form action (Acknowledge, Resolve, ...) the next page must ask
+    // the server again. Otherwise it would redraw the banner from the answer
+    // saved up to 14 s ago, which still lists the alert that was just handled.
+    document.addEventListener("submit", function () {
+        try { localStorage.removeItem(SHARED); } catch (e) { }
+    }, true);
+
     poll();
     schedule();
     document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
