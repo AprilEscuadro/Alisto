@@ -100,7 +100,7 @@
               </td>
               <td>
                 <div class="user-cell">
-                  <span class="admin-avatar-lg avatar-elderly">{{ row.initials }}</span>
+                  <span class="admin-avatar-lg avatar-elderly{% if row.photo_url %} avatar-photo{% endif %}"{% if row.photo_url %} style="background-image:url('{{ row.photo_url }}')"{% endif %}>{{ row.initials }}</span>
                   <strong>{{ row.name }}{% if row.age %}, {{ row.age }}{% endif %}</strong>
                   {% if row.admin_flagged %}
                   <span class="badge badge-alert-active" title="Flagged by {{ row.admin_flagged_by }}">
@@ -200,7 +200,7 @@
       <span class="badge badge-{{ detail.status_class }}">{{ detail.status_label }}</span>
     </div>
     <div class="detail-person">
-      <span class="admin-avatar-xl avatar-elderly">{{ detail.initials }}</span>
+      <span class="admin-avatar-xl avatar-elderly{% if detail.photo_url %} avatar-photo{% endif %}"{% if detail.photo_url %} style="background-image:url('{{ detail.photo_url }}')"{% endif %}>{{ detail.initials }}</span>
       <strong>{{ detail.name }}{% if detail.age %}, {{ detail.age }}{% endif %}</strong>
       <span class="type-cell type-{{ detail.type_colour }}">
         <i data-lucide="{{ detail.type_icon }}"></i> {{ detail.type_label }}

@@ -325,7 +325,7 @@
         >
           <td>
             <div class="user-cell">
-              <span class="admin-avatar-lg avatar-elderly">{{ row.initials }}</span>
+              <span class="admin-avatar-lg avatar-elderly{% if row.photo_url %} avatar-photo{% endif %}"{% if row.photo_url %} style="background-image:url('{{ row.photo_url }}')"{% endif %}>{{ row.initials }}</span>
               <strong>{{ row.name }}</strong>
             </div>
           </td>

@@ -1006,6 +1006,30 @@
   border-top: 10px solid var(--pin, #94a3b8);
 }
 
+/* Resident photo on a pin / avatar: a background on a fixed-size circle, never
+   an <img>, so the size can't depend on the picture's own proportions. */
+/* !important: the dark-theme rules reset `background` with the shorthand. */
+.map-pin.has-photo {
+  box-sizing: border-box;
+  flex: none;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+.map-pin.has-photo b {
+  display: none;
+}
+
+.avatar-photo {
+  box-sizing: border-box;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  color: transparent;
+  font-size: 0;
+}
+
 .map-popup {
   display: flex;
   flex-direction: column;

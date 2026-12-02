@@ -67,7 +67,7 @@
         data-name="{{ row.name }}"
         {% if row.latitude and row.longitude %}data-has-location="1"{% endif %}
       >
-        <span class="admin-avatar-lg avatar-elderly">{{ row.initials }}</span>
+        <span class="admin-avatar-lg avatar-elderly{% if row.photo_url %} avatar-photo{% endif %}"{% if row.photo_url %} style="background-image:url('{{ row.photo_url }}')"{% endif %}>{{ row.initials }}</span>
         <span class="map-list-body">
           <strong>{{ row.name }}{% if row.age %}, {{ row.age }}{% endif %}</strong>
           <small>{{ row.short_address }}</small>
@@ -113,13 +113,25 @@
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
 
+    // Pin with the resident's photo (initials when there is none).
+    function pinEl(p, colour) {
+      const pin = document.createElement('span');
+      pin.className = 'map-pin' + (p.photo_url ? ' has-photo' : '');
+      pin.style.setProperty('--pin', colour);
+      if (p.photo_url) pin.style.backgroundImage = 'url("' + String(p.photo_url).replace(/"/g, '%22') + '")';
+      const b = document.createElement('b');
+      b.textContent = p.initials || '';
+      pin.appendChild(b);
+      return pin;
+    }
+
     const markers = {};
     points.forEach(function (p) {
       const colour = colours[p.status] || colours.offline;
       const marker = L.marker([p.latitude, p.longitude], {
         icon: L.divIcon({
           className: 'map-pin-icon',
-          html: `<span class="map-pin" style="--pin:${colour}"><b>${p.initials}</b></span>`,
+          html: pinEl(p, colour),
           iconSize: [38, 46],
           iconAnchor: [19, 46],
           popupAnchor: [0, -44],

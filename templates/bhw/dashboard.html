@@ -85,7 +85,7 @@
     <div class="recent-alerts">
       {% for alert in recent_alerts %}
       <a href="{{ url_for('bhw.alerts', alert=alert.id) }}" class="recent-alert recent-alert-{{ alert.status_class }}">
-        <span class="admin-avatar-lg avatar-elderly">{{ alert.initials }}</span>
+        <span class="admin-avatar-lg avatar-elderly{% if alert.photo_url %} avatar-photo{% endif %}"{% if alert.photo_url %} style="background-image:url('{{ alert.photo_url }}')"{% endif %}>{{ alert.initials }}</span>
         <div class="recent-alert-body">
           <strong>{{ alert.name }}{% if alert.age %}, {{ alert.age }}{% endif %}</strong>
           <span>{{ alert.type_label }}</span>
@@ -126,12 +126,24 @@
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
 
+    // Pin with the resident's photo (initials when there is none).
+    function pinEl(p, colour) {
+      const pin = document.createElement('span');
+      pin.className = 'map-pin' + (p.photo_url ? ' has-photo' : '');
+      pin.style.setProperty('--pin', colour);
+      if (p.photo_url) pin.style.backgroundImage = 'url("' + String(p.photo_url).replace(/"/g, '%22') + '")';
+      const b = document.createElement('b');
+      b.textContent = p.initials || '';
+      pin.appendChild(b);
+      return pin;
+    }
+
     points.forEach(function (p) {
       const colour = colours[p.current_status] || colours.offline;
       L.marker([p.latitude, p.longitude], {
         icon: L.divIcon({
           className: 'map-pin-icon',
-          html: `<span class="map-pin" style="--pin:${colour}"><b>${p.initials}</b></span>`,
+          html: pinEl(p, colour),
           iconSize: [38, 46], iconAnchor: [19, 46], popupAnchor: [0, -44],
         }),
       }).addTo(map).bindPopup(`
