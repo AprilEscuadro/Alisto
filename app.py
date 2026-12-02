@@ -3197,7 +3197,10 @@ def family_alerts_poll():
     rows = []
     if names:
         for alert_id, a in ac.open_alerts(db).items():
-            if a.get('elder_id') in names and _is_open_alert(a):
+            # A report that arrived late (device was offline) stays in the
+            # Alerts list but does not start the siren / banner now.
+            if (a.get('elder_id') in names and _is_open_alert(a)
+                    and not ac.is_delayed_report(a)):
                 rows.append((ac.local(a.get('date_triggered')), alert_id, a))
     oldest = datetime.min.replace(tzinfo=ac.PH_TIME)
     rows.sort(key=lambda r: r[0] or oldest, reverse=True)

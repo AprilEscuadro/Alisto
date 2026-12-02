@@ -524,7 +524,10 @@ def alerts_poll():
     """Unanswered emergencies in this BHW's barangay. bhw_alert_watch.js asks
     for this every few seconds on every BHW page to ring the alarm."""
     elders = _elders_in_barangay(g.barangay)
-    open_alerts = _open_alerts(elders)
+    # A report that arrived late (device was offline) stays in the Alerts list
+    # but does not start the siren / banner now.
+    open_alerts = [a for a in _open_alerts(elders)
+                   if not ac.is_delayed_report(a)]
     return jsonify(success=True, count=len(open_alerts), alerts=[{
         'id': a['id'],
         'resident': (elders.get(a.get('elder_id')) or {}).get('full_name') or 'A resident',

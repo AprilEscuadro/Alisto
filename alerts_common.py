@@ -106,9 +106,38 @@ def _open_query(db):
             .where('alert_status', 'in', ['PENDING', 'SENT']))
 
 
+# An alert the device saved while it had no internet is uploaded later, with
+# the time it really happened as date_triggered. The server's own creation
+# time of the document is when it was uploaded. A gap bigger than this means
+# "reported late": the SMS went out at the real time, so the live siren and
+# banner must not start minutes later (the app skips its emergency card for
+# alerts older than 3 minutes for the same reason).
+DELAYED_REPORT_SECONDS = 120
+_CREATE_TIME_KEY = '_create_time'
+
+
+def _with_meta(snapshot):
+    """The alert's fields plus the server time it was created (kept in memory
+    only; never written back)."""
+    data = snapshot.to_dict() or {}
+    data[_CREATE_TIME_KEY] = getattr(snapshot, 'create_time', None)
+    return data
+
+
+def is_delayed_report(alert, grace_seconds=DELAYED_REPORT_SECONDS):
+    """True when this alert reached the server long after it happened (the
+    device was offline). False when the times are missing or close together."""
+    created = alert.get(_CREATE_TIME_KEY)
+    happened = alert.get('date_triggered')
+    try:
+        return (created - happened).total_seconds() > grace_seconds
+    except Exception:
+        return False
+
+
 def _full_resync(db):
     global _OPEN_RESYNCED_AT
-    fresh = {d.id: (d.to_dict() or {}) for d in _open_query(db).stream()}
+    fresh = {d.id: _with_meta(d) for d in _open_query(db).stream()}
     with _OPEN_LOCK:
         _OPEN.clear()
         _OPEN.update(fresh)
@@ -130,7 +159,7 @@ def start_open_alert_listener(db):
                 if ch.type.name == 'REMOVED':      # resolved / cancelled
                     _OPEN.pop(ch.document.id, None)
                 else:                              # ADDED or MODIFIED
-                    _OPEN[ch.document.id] = ch.document.to_dict() or {}
+                    _OPEN[ch.document.id] = _with_meta(ch.document)
             if not _OPEN_READY.is_set():
                 _OPEN_RESYNCED_AT = time.time()    # first snapshot = full sync
         _OPEN_READY.set()
@@ -155,7 +184,7 @@ def open_alerts(db):
     if _WATCH is None or not _OPEN_READY.wait(timeout=3):
         if time.time() - _FALLBACK['at'] > _FALLBACK_TTL_SECONDS:
             _FALLBACK['alerts'] = {
-                d.id: (d.to_dict() or {}) for d in _open_query(db).stream()}
+                d.id: _with_meta(d) for d in _open_query(db).stream()}
             _FALLBACK['at'] = time.time()
         return {k: dict(v) for k, v in _FALLBACK['alerts'].items()}
 

@@ -2885,7 +2885,10 @@ def alerts_poll():
     elders = _cached('poll_elders', _all_elders)
     rows = []
     for alert_id, a in ac.open_alerts(db).items():
-        if ac.row_status(a) in ac.OPEN_STATUSES:
+        # A report that arrived late (device was offline) stays in the
+        # Emergency Logs but does not start the siren / banner now.
+        if (ac.row_status(a) in ac.OPEN_STATUSES
+                and not ac.is_delayed_report(a)):
             rows.append((ac.local(a.get('date_triggered')), alert_id, a))
     oldest = datetime.min.replace(tzinfo=ac.PH_TIME)
     rows.sort(key=lambda r: r[0] or oldest, reverse=True)
