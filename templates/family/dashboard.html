@@ -572,6 +572,25 @@
           if (el) el.classList.toggle("is-emergency", e.detail.count > 0);
         });
       })();
+
+      // The banner follows the alert watcher by itself; the rest of this page
+      // (loved-one status pill, Recent Alerts) does not. When the number of
+      // open emergencies changes, reload so everything matches.
+      (function () {
+        let known = null;
+        window.addEventListener("alisto:open-alerts", function (e) {
+          if (known === null) {
+            known = e.detail.count;
+            return;
+          }
+          if (e.detail.count === known) return;
+          if (document.body.classList.contains("modal-open")) return; // retry next poll
+          known = e.detail.count;
+          setTimeout(function () {
+            window.location.reload();
+          }, 800);
+        });
+      })();
     </script>
 
     <!-- Handles the live map modal above. Must load after the markup. -->

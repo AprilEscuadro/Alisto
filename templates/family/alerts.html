@@ -901,6 +901,23 @@
         if (openId) open(openId);
       })();
 
+      // The banner follows the alert watcher by itself, but this list does not.
+      // When the number of open emergencies changes (someone answered one in the
+      // app, or a new one came in) reload so rows and counts match.
+      (function () {
+        let known = null;
+        window.addEventListener("alisto:open-alerts", (e) => {
+          if (known === null) {
+            known = e.detail.count;
+            return;
+          }
+          if (e.detail.count === known) return;
+          if (document.body.classList.contains("modal-open")) return; // retry next poll
+          known = e.detail.count;
+          setTimeout(() => window.location.reload(), 800);
+        });
+      })();
+
       // ---- Profile dropdown + logout confirmation ----
       (function () {
         const pill = document.getElementById("profilePill");
