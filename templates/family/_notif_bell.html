@@ -21,7 +21,12 @@
   <div class="fam-notif-panel" id="famNotifPanel" role="menu">
     <div class="fam-notif-head">
       <strong>Notifications</strong>
-      <span class="fam-notif-chip" id="famNotifChip" hidden></span>
+      <span class="fam-notif-head-right">
+        <span class="fam-notif-chip" id="famNotifChip" hidden></span>
+        <button type="button" class="fam-notif-markall" id="famNotifMarkAll" hidden>
+          Mark all as read
+        </button>
+      </span>
     </div>
 
     <div class="fam-notif-state" id="famNotifLoading">Loading…</div>
@@ -53,6 +58,14 @@
     padding: 14px 16px; border-bottom: 1px solid var(--border);
   }
   .fam-notif-head strong { font-size: 14px; color: var(--ink); }
+  .fam-notif-head-right { display: inline-flex; align-items: center; gap: 10px; }
+  .fam-notif-markall {
+    border: none; background: none; padding: 0; cursor: pointer;
+    font: inherit; font-size: 12px; font-weight: 700; color: var(--blue);
+  }
+  .fam-notif-markall:hover { text-decoration: underline; }
+  .fam-notif-markall:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
+  .fam-notif-markall[hidden] { display: none; }
   .fam-notif-chip {
     font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
     background: var(--amber-bg); color: var(--amber);
@@ -125,6 +138,7 @@
     const list = document.getElementById("famNotifList");
     const empty = document.getElementById("famNotifEmpty");
     const loading = document.getElementById("famNotifLoading");
+    const markAll = document.getElementById("famNotifMarkAll");
     if (!btn || !panel) return;
 
     function setCount(n) {
@@ -185,6 +199,8 @@
         if (!data.success) throw new Error();
         chip.textContent = `${data.unread_count} unread`;
         chip.hidden = !data.unread_count;
+        // An emergency still waiting for a response can't be marked read here.
+        markAll.hidden = !data.items.some((it) => it.unread && it.kind !== "alert");
         setCount(data.unread_count);
         render(data.items);
       } catch (e) {
@@ -212,6 +228,21 @@
           body: JSON.stringify({ id: a.dataset.id }),
         }).catch(() => {});
       }
+    });
+
+    markAll.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      markAll.disabled = true;
+      try {
+        const res = await fetch("/notifications/read-all", {
+          method: "POST",
+          headers: { Accept: "application/json" },
+        });
+        const data = await res.json();
+        if (data.success) setCount(data.count);
+      } catch (err) { /* offline: the list below just stays as it was */ }
+      markAll.disabled = false;
+      openPanel(); // redraw: read items turn gray
     });
 
     function closePanel() {

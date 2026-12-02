@@ -260,6 +260,41 @@ def panel():
                    unread_count=sum(i['unread'] for i in items))
 
 
+@notif_bp.route('/read-all', methods=['POST'])
+def mark_all_read():
+    """"Mark all as read": every conversation with unread messages is marked
+    read and every medicine item is marked read. Emergencies are NOT touched:
+    an alert still waiting for a response keeps counting (and keeps the siren
+    and banner) until someone responds to it."""
+    if not _is_family():
+        return jsonify(success=False), 401
+    user_id = session['user_id']
+    key = inbox.me_key(user_id, 'family')
+
+    try:   # messages
+        for doc in (db.collection(inbox.THREADS)
+                    .where(inbox.unread_field(key), '>', 0).stream()):
+            inbox.mark_read(doc.reference, doc.to_dict() or {}, key)
+    except Exception as e:
+        print(f'[notifications] mark all (messages): {e}')
+
+    elders = _elders(user_id)
+    if elders:
+        try:   # medicine Taken / Missed
+            read = _read_set(user_id)
+            new_ids = {f'med:{i}' for i in _med_rows(user_id, elders)} - read
+            if new_ids:
+                db.collection('user_account').document(user_id).update(
+                    {'notif_read_ids': firestore.ArrayUnion(sorted(new_ids))})
+                with _lock:
+                    read.update(new_ids)
+        except Exception as e:
+            print(f'[notifications] mark all (medicine): {e}')
+
+    _summary_cache.pop(user_id, None)
+    return jsonify(success=True, count=_count(user_id, fresh=True))
+
+
 @notif_bp.route('/read', methods=['POST'])
 def mark_read():
     """Clicking a medicine item marks it read. Messages are marked read by
