@@ -1591,8 +1591,21 @@ def devices():
         accounts = family_counts.get(elder_id, 0) if registered else 0
         sim_number = device_info.sim_number(device)
         load = device_info.load_info(device)
+        # Online / Offline from the device's own heartbeat (last_seen, sent
+        # every 30 s; offline after 10 minutes without one). A serial that
+        # never sent a heartbeat has simply never been switched on.
+        conn, last_seen = _device_state(device)
+        if not hasattr(last_seen, 'timestamp'):
+            conn, conn_text = 'never', 'Never connected'
+        else:
+            conn_text = {'online': 'Online', 'weak': 'Weak signal',
+                         'offline': 'Offline'}[conn]
         rows.append({
             'serial': doc.id,
+            'conn': conn,
+            'conn_text': conn_text,
+            'conn_seen': (ac.fmt_time(last_seen)
+                          if hasattr(last_seen, 'timestamp') else ''),
             'assigned_to': elders.get(elder_id) if registered else None,
             'elder_id': elder_id if registered else None,
             'barangay': (_barangay_of(elder_docs.get(elder_id, {}).get('address'))

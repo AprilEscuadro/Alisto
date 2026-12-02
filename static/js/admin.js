@@ -360,7 +360,7 @@
       table: '#devicesTable', search: '#deviceSearch', noun: 'serial numbers',
       filters: {
         status: '#deviceStatusFilter', barangay: '#deviceBarangayFilter',
-        assigned: '#deviceAssignedFilter', load: '#deviceLoadFilter', sim: '#deviceSimFilter',
+        assigned: '#deviceAssignedFilter', load: '#deviceLoadFilter', sim: '#deviceSimFilter', conn: '#deviceConnFilter',
       },
       clearButton: '#deviceClearFilters', exportButton: '#exportDevices',
       columns: ['serial', 'batch', 'assignedTo', 'status', 'added'],
