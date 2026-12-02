@@ -516,9 +516,21 @@ def _rows_from_alerts(alerts, lookups=True):
             serial = owned[0][0] if owned else ''
         lat, lng, _address = locations.get(
             alert.get('location_id'), (None, None, None))
+        # Where the device was when it was pressed (its GPS fix) comes first;
+        # the resident's registered address is only the fallback for alerts
+        # that have no GPS fix.
+        if lat is not None and lng is not None:
+            gps_place = (_address or '').split(',')[0].strip()
+            place = gps_place or _barangay_of(elder.get('address'))
+            place_sub = f'GPS {lat:.5f}, {lng:.5f}'
+        else:
+            place = _barangay_of(elder.get('address'))
+            place_sub = _short_address(elder.get('address'))
 
         rows.append({
             'id': alert_id,
+            'place': place,
+            'place_sub': place_sub,
             'code': _alert_code(alert_id, alert.get('date_triggered')),
             'elder_id': alert.get('elder_id'),
             'name': name,

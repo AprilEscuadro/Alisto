@@ -121,7 +121,7 @@
             "name": row.name, "initials": row.initials, "age": row.age, "code": row.code,
             "status": row.status, "status_label": row.status_label,
             "full_time": row.full_time, "device": row.device,
-            "trigger": row.trigger_phrase, "barangay": row.barangay, "location": row.location,
+            "trigger": row.trigger_phrase, "barangay": row.place, "location": row.place_sub,
             "response": row.response_text if row.response_minutes is not none else "",
             "handled_by": row.handled_by, "bhw": row.bhw_name, "resolved": row.resolved_time,
             "notes": row.notes, "reason": row.reason,
@@ -144,8 +144,8 @@
           <td><span class="reason-sub {{ 'reason-detected' if not row.reason_confirmed }}" style="margin:0">{{ row.reason }}</span></td>
           <td>
             <div class="stacked-cell">
-              <strong>{{ row.barangay or '—' }}</strong>
-              <small>{{ row.location }}</small>
+              <strong>{{ row.place or '—' }}</strong>
+              <small>{{ row.place_sub }}</small>
             </div>
           </td>
           <td>
