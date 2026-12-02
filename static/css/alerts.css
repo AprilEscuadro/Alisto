@@ -591,13 +591,15 @@ button.alert-btn:disabled {
   cursor: not-allowed;
 }
 
+/* "I'm Responding": solid red so it clearly reads as a button. */
 .alert-btn-danger {
-  background: var(--danger-light);
-  color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(220, 38, 38, 0.35);
 }
 
 .alert-btn-danger:hover {
-  background: var(--danger);
+  background: #b91c1c;
   color: #fff;
 }
 
