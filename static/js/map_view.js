@@ -80,7 +80,7 @@ const AlistoMap = (function () {
       : escapeHtml(elder.initials || "?");
 
     return L.divIcon({
-      html: `<div class="alisto-pin ${escapeHtml(elder.status)}">${inner}</div>`,
+      html: `<div class="alisto-pin-wrap ${escapeHtml(elder.status)}"><div class="alisto-pin ${escapeHtml(elder.status)}">${inner}</div></div>`,
       className: "",
       iconSize: [38, 38],
       iconAnchor: [19, 19],

@@ -262,25 +262,47 @@
   background: #d97706;
 }
 
-/* An emergency pin pulses so it is findable on a crowded map. */
+/* A pin with a photo hides its background colour, so the border carries the
+   status colour too: the pin reads red / amber even with a photo on it. */
+.alisto-pin.emergency {
+  border-color: #dc2626;
+}
+.alisto-pin.responded {
+  border-color: #d97706;
+}
+
+/* An emergency pin sends out waves so it is findable on a crowded map. They
+   live on a wrapper because .alisto-pin has overflow:hidden (it clips the
+   photo to a circle) and would cut the waves off. */
+.alisto-pin-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .alisto-pin.emergency::after {
+  .alisto-pin-wrap.emergency::before,
+  .alisto-pin-wrap.emergency::after {
     content: "";
     position: absolute;
-    inset: -3px;
+    inset: 0;
     border-radius: 50%;
     border: 3px solid #dc2626;
-    animation: alisto-pulse 1.6s ease-out infinite;
+    pointer-events: none;
+    animation: alisto-pulse 2s ease-out infinite;
+  }
+  .alisto-pin-wrap.emergency::after {
+    animation-delay: 1s;
   }
 }
 
 @keyframes alisto-pulse {
   from {
     transform: scale(1);
-    opacity: 0.8;
+    opacity: 0.75;
   }
   to {
-    transform: scale(1.9);
+    transform: scale(2.8);
     opacity: 0;
   }
 }
