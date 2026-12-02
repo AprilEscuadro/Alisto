@@ -119,10 +119,14 @@ def _med_rows(user_id, elders):
 
 
 def _active_alert_ids(elders):
-    """Alerts for these loved ones still waiting for a response (memory)."""
+    """Alerts for these loved ones still waiting for a response (memory).
+    A report that reached the server late (the device was offline when it was
+    pressed) is left out: the SMS already went out at the time, so the bell
+    must not turn red / count it now. It stays in the Alerts list."""
     return {aid for aid, a in ac.open_alerts(db).items()
             if a.get('elder_id') in elders and not a.get('deleted_at')
-            and ac.row_status(a) in ac.OPEN_STATUSES}
+            and ac.row_status(a) in ac.OPEN_STATUSES
+            and not ac.is_delayed_report(a)}
 
 
 # ---------- count (polled) ----------

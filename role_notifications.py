@@ -88,6 +88,10 @@ def _emergency_items(user_id, role):
         from bhw_routes import _elders_in_barangay, _open_alerts
         elders = _elders_in_barangay(_barangay(user_id))
         for a in _open_alerts(elders):
+            # Reported late (device was offline): stays in the Alerts list,
+            # but the bell does not turn red for it now.
+            if ac.is_delayed_report(a):
+                continue
             who = (elders.get(a.get('elder_id')) or {}).get(
                 'full_name') or 'A resident'
             how = ('Pressed the ALISTO device'
@@ -103,7 +107,8 @@ def _emergency_items(user_id, role):
         import admin_routes as ar
         elders = ar._cached('poll_elders', ar._all_elders)
         for aid, a in ac.open_alerts(db).items():
-            if ac.row_status(a) not in ac.OPEN_STATUSES:
+            if (ac.row_status(a) not in ac.OPEN_STATUSES
+                    or ac.is_delayed_report(a)):
                 continue
             who = (elders.get(a.get('elder_id')) or {}).get(
                 'full_name') or 'Unknown resident'
