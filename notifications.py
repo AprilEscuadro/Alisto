@@ -143,9 +143,10 @@ def _count(user_id, fresh=False):
 
     elders = _elders(user_id)
     if elders:
-        total += len(_active_alert_ids(elders))
         try:
             read = _read_set(user_id)
+            total += sum(1 for a in _active_alert_ids(elders)
+                         if f'alert:{a}' not in read)
             total += sum(1 for i in _med_rows(user_id, elders)
                          if f'med:{i}' not in read)
         except Exception as e:
@@ -196,8 +197,14 @@ def panel():
         print(f'[notifications] messages: {e}')
 
     if elders:
-        # Alerts: colored while still waiting for a response.
+        # Alerts: colored while still waiting for a response, unless the
+        # family used "Mark all as read" (bell only; siren/banner stay).
         active = _active_alert_ids(elders)
+        try:
+            alert_read = _read_set(user_id)
+        except Exception as e:
+            print(f'[notifications] read set: {e}')
+            alert_read = set()
         try:
             docs = (db.collection(ac.ALERT_COLLECTION)
                     .where('elder_id', 'in', list(elders)[:30])
@@ -209,7 +216,8 @@ def panel():
                 status = ac.row_status(a)
                 items.append({
                     'id': f'alert:{d.id}', 'kind': 'alert',
-                    'icon': 'siren', 'tint': 'red', 'unread': d.id in active,
+                    'icon': 'siren', 'tint': 'red',
+                    'unread': d.id in active and f'alert:{d.id}' not in alert_read,
                     'active': d.id in active,
                     'title': elders.get(a.get('elder_id')) or 'Your loved one',
                     'subtitle': f"{ac.notif_reason(a)} · {ac.status_label(status)}",
@@ -225,7 +233,8 @@ def panel():
             if aid in active and f'alert:{aid}' not in shown:
                 items.append({
                     'id': f'alert:{aid}', 'kind': 'alert',
-                    'icon': 'siren', 'tint': 'red', 'unread': True,
+                    'icon': 'siren', 'tint': 'red',
+                    'unread': f'alert:{aid}' not in alert_read,
                     'active': True,
                     'title': elders.get(a.get('elder_id')) or 'Your loved one',
                     'subtitle': f"{ac.notif_reason(a)} · Active",
@@ -262,10 +271,10 @@ def panel():
 
 @notif_bp.route('/read-all', methods=['POST'])
 def mark_all_read():
-    """"Mark all as read": every conversation with unread messages is marked
-    read and every medicine item is marked read. Emergencies are NOT touched:
-    an alert still waiting for a response keeps counting (and keeps the siren
-    and banner) until someone responds to it."""
+    """"Mark all as read": every conversation with unread messages, every
+    medicine item and every open emergency is marked read in the BELL. The
+    siren, the red banner and the Alerts badge come from /alerts/poll and keep
+    going until someone responds to the emergency."""
     if not _is_family():
         return jsonify(success=False), 401
     user_id = session['user_id']
@@ -282,7 +291,8 @@ def mark_all_read():
     if elders:
         try:   # medicine Taken / Missed
             read = _read_set(user_id)
-            new_ids = {f'med:{i}' for i in _med_rows(user_id, elders)} - read
+            new_ids = ({f'med:{i}' for i in _med_rows(user_id, elders)}
+                        | {f'alert:{a}' for a in _active_alert_ids(elders)}) - read
             if new_ids:
                 db.collection('user_account').document(user_id).update(
                     {'notif_read_ids': firestore.ArrayUnion(sorted(new_ids))})

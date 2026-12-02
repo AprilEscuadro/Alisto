@@ -198,9 +198,9 @@
         if (!data.success) throw new Error();
         chip.textContent = `${data.unread_count} unread`;
         chip.hidden = !data.unread_count;
-        // Always shown; grayed out when there is nothing to mark. An emergency
-        // still waiting for a response can't be marked read here.
-        markAll.disabled = !data.items.some((it) => it.unread && it.kind !== "alert");
+        // Always shown; grayed out only when there is nothing unread. An open
+        // emergency goes gray here too, but its siren/banner stay until answered.
+        markAll.disabled = !data.items.some((it) => it.unread);
         setCount(data.unread_count);
         render(data.items);
       } catch (e) {
