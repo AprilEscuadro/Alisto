@@ -43,6 +43,11 @@
   .rbell-markall[hidden], #rbellCount[hidden], #rbellChip[hidden],
   #roleNotifList[hidden], #rbellEmpty[hidden], #rbellLoading[hidden] { display: none; }
   .notif-list { max-height: 380px; overflow-y: auto; }
+  /* A person's photo in place of the icon (dark/read styles reset `background`). */
+  .notif-icon.has-photo {
+    background-size: cover !important; background-position: center !important;
+    background-repeat: no-repeat !important;
+  }
 
   /* Unread = colored. Read = gray, stays in the list. */
   .notif-item.is-unread { background: var(--blue-bg, #e8f0ff); }
@@ -119,10 +124,15 @@
         a.dataset.id = it.id;
         a.dataset.kind = it.kind;
         a.setAttribute("role", "menuitem");
-        const icon = el("span", "notif-icon " + it.tint);
-        const i = el("i");
-        i.setAttribute("data-lucide", it.icon);
-        icon.append(i);
+        const icon = el("span", "notif-icon " + it.tint + (it.photo ? " has-photo" : ""));
+        if (it.photo) {
+          // The person's photo instead of the icon (a background, so its size is fixed).
+          icon.style.backgroundImage = 'url("' + String(it.photo).replace(/"/g, "%22") + '")';
+        } else {
+          const i = el("i");
+          i.setAttribute("data-lucide", it.icon);
+          icon.append(i);
+        }
         const body = el("span", "notif-body");
         body.append(el("strong", "", it.title), el("span", "", it.subtitle),
           el("small", "text-muted", it.when));

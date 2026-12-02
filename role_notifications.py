@@ -172,7 +172,8 @@ def _admin_events():
         out.append(_item(
             _rid(it['kind'], it['title'], it['sort'] if timed else it['when']),
             it['kind'], it['icon'], it['tint'], False,
-            it['title'], it['subtitle'], it['when'], ms, it['href']))
+            it['title'], it['subtitle'], it['when'], ms, it['href'],
+            photo=it.get('photo')))
     return out
 
 
@@ -199,10 +200,12 @@ def _message_items(user_id, role, only_unread=False):
 
 
 def _item(item_id, kind, icon, tint, unread, title, subtitle, when, ms, href,
-          pinned=False):
+          pinned=False, photo=None):
+    # photo: a data URL shown instead of the icon (pending BHW / responder).
     return {'id': item_id, 'kind': kind, 'icon': icon, 'tint': tint,
             'unread': unread, 'pinned': pinned, 'title': title,
-            'subtitle': subtitle, 'when': when, 'ms': ms, 'href': href}
+            'subtitle': subtitle, 'when': when, 'ms': ms, 'href': href,
+            'photo': photo}
 
 
 # ---------- count (polled) ----------

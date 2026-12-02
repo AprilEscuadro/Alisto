@@ -171,6 +171,7 @@ def _pending_bhws():
             'role': user.get('role'),
             'name': name,
             'initials': _initials(name),
+            'photo': _acct_photo(user),
             'barangay': profile.get('barangay_assigned') or '',
             'health_center': profile.get('health_center') or '',
             'agency': profile.get('agency') or '',
@@ -272,6 +273,7 @@ def _notif_items():
                 f" · {p['barangay']}" if p['barangay'] else '')
         items.append({
             'kind': p['role'], 'title': p['name'],
+            'photo': p.get('photo'),
             'subtitle': subtitle,
             'when': p['when'], 'sort': p['sort'],
             'href': url_for('admin.users', status='pending'),
