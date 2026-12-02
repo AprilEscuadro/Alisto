@@ -498,10 +498,8 @@ def _rows_from_alerts(alerts, lookups=True):
     if lookups:
         locations = ac.alert_locations_bulk(
             db, (a.get('location_id') for _, a in alerts))
-        phrases = ac.alert_phrases_bulk(
-            db, (a.get('phrase_id') for _, a in alerts))
     else:
-        locations, phrases = {}, {}
+        locations = {}
 
     rows = []
     for alert_id, alert in alerts:
@@ -548,8 +546,7 @@ def _rows_from_alerts(alerts, lookups=True):
             'reason_key': alert.get('reason') if alert.get('reason') in ac.REASONS else '',
             'medical_condition': alert.get('medical_condition') or '',
             'trigger': (alert.get('trigger_type') or 'VOICE').lower(),
-            'trigger_phrase': ac.trigger_text(
-                alert, phrases.get(alert.get('phrase_id'), '')),
+            'trigger_phrase': ac.trigger_text(alert),
             'response_minutes': ac.response_minutes(alert),
             'response_text': _fmt_minutes(ac.response_minutes(alert)),
             'acknowledged_by': alert.get('acknowledged_by') or '',

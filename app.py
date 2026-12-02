@@ -1769,9 +1769,7 @@ def _alert_card(row, elder, locations=None, phrases=None, sms_counts=None):
             alert.get('location_id'), (None, None, None))
     else:
         lat, lng, address = ac.alert_location(db, alert.get('location_id'))
-    phrase = (phrases.get(alert.get('phrase_id'), '') if phrases is not None
-              else ac.alert_phrase_text(db, alert.get('phrase_id')))
-    phrase = ac.trigger_text(alert, phrase)
+    phrase = ac.trigger_text(alert)     # the category only, as in the app
     sms_count = (sms_counts.get(row['id'], 0) if sms_counts is not None
                  else ac.sms_sent_count(db, row['id']))
     created = _to_ph(alert.get('date_triggered'))
@@ -1812,10 +1810,8 @@ def _family_alert_cards():
     rows = _alerts_for_elders(elders, limit=ALERTS_PAGE_LIMIT)
     locations = ac.alert_locations_bulk(
         db, (r['data'].get('location_id') for r in rows))
-    phrases = ac.alert_phrases_bulk(
-        db, (r['data'].get('phrase_id') for r in rows))
     sms_counts = ac.sms_sent_counts_bulk(db, (r['id'] for r in rows))
-    return [_alert_card(r, elders[r['elder_id']], locations, phrases, sms_counts) for r in rows]
+    return [_alert_card(r, elders[r['elder_id']], locations, None, sms_counts) for r in rows]
 
 
 def _get_linked_alert(alert_id):

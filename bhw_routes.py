@@ -285,13 +285,11 @@ def _alert_rows(alerts, elders, lookups=True):
     if lookups:
         locations = ac.alert_locations_bulk(
             db, (a.get('location_id') for a in alerts))
-        phrases = ac.alert_phrases_bulk(
-            db, (a.get('phrase_id') for a in alerts))
         sms_counts = ac.sms_sent_counts_bulk(db, (a.get('id') for a in alerts))
     else:
         # Reports and CSVs never show location, phrase or SMS count,
         # so those 3 extra reads per alert are skipped there.
-        locations, phrases, sms_counts = {}, {}, {}
+        locations, sms_counts = {}, {}
 
     rows = []
     for alert in alerts:
@@ -326,8 +324,7 @@ def _alert_rows(alerts, elders, lookups=True):
             'location': _short_address(elder.get('address'), parts_wanted=2),
             'device': alert.get('device_id') or '—',
             'trigger': trigger,
-            'trigger_phrase': ac.trigger_text(
-                alert, phrases.get(alert.get('phrase_id'), '')),
+            'trigger_phrase': ac.trigger_text(alert),
             'gps_verified': lat is not None,
             'sms_sent_count': sms_counts.get(alert.get('id'), 0),
             'notes': alert.get('resolution_note') or '',

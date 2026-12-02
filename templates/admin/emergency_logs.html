@@ -149,7 +149,7 @@
             </div>
           </td>
           <td>
-            {% if row.trigger_phrase %}<span class="trigger-quote">&ldquo;{{ row.trigger_phrase }}&rdquo;</span>
+            {% if row.trigger_phrase %}<strong class="cell-strong">{{ row.trigger_phrase }}</strong>
             {% elif row.trigger == 'button' %}<span class="text-muted">Button press</span>
             {% else %}<span class="text-muted">Voice trigger</span>{% endif %}
           </td>
