@@ -326,7 +326,8 @@ def _alert_rows(alerts, elders, lookups=True):
             'location': _short_address(elder.get('address'), parts_wanted=2),
             'device': alert.get('device_id') or '—',
             'trigger': trigger,
-            'trigger_phrase': phrases.get(alert.get('phrase_id'), ''),
+            'trigger_phrase': ac.trigger_text(
+                alert, phrases.get(alert.get('phrase_id'), '')),
             'gps_verified': lat is not None,
             'sms_sent_count': sms_counts.get(alert.get('id'), 0),
             'notes': alert.get('resolution_note') or '',

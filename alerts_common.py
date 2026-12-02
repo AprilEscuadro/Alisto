@@ -352,6 +352,19 @@ def latest_device_location(db, device_id):
     return data.get('gps_lat'), data.get('gps_long'), data.get('location_address'), data.get('recorded_at')
 
 
+def trigger_text(alert, phrase_text=''):
+    """What to show as "what set this alert off". The words the device heard
+    (detected_phrase) come first. The distress_phrase text is the SMS message
+    that was sent ("ALISTO ALERT! Emergency button/phrase activated..."), not
+    something the person said, so that generic text is never shown as a quote.
+    A button press has no words: returns ''."""
+    detected = (alert.get('detected_phrase') or '').strip()
+    if detected:
+        return detected
+    text = (phrase_text or '').strip()
+    return '' if text.upper().startswith('ALISTO ALERT') else text
+
+
 def alert_phrase_text(db, phrase_id):
     """The distress_phrase.phrase_text an alert's phrase_id points to, or
     '' if it has none or the lookup fails."""

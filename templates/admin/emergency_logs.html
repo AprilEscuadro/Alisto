@@ -149,7 +149,9 @@
             </div>
           </td>
           <td>
-            {% if row.trigger_phrase %}<span class="trigger-quote">&ldquo;{{ row.trigger_phrase }}&rdquo;</span>{% else %}<span class="text-muted">—</span>{% endif %}
+            {% if row.trigger_phrase %}<span class="trigger-quote">&ldquo;{{ row.trigger_phrase }}&rdquo;</span>
+            {% elif row.trigger == 'button' %}<span class="text-muted">Button press</span>
+            {% else %}<span class="text-muted">Voice trigger</span>{% endif %}
           </td>
           <td><span class="badge badge-{{ row.status_class }}">{{ row.status_label }}</span></td>
           <td class="nowrap">{{ row.time }}</td>

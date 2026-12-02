@@ -547,7 +547,9 @@ def _rows_from_alerts(alerts, lookups=True):
             'reason_guess': ac.reason_guess(alert),
             'reason_key': alert.get('reason') if alert.get('reason') in ac.REASONS else '',
             'medical_condition': alert.get('medical_condition') or '',
-            'trigger_phrase': phrases.get(alert.get('phrase_id'), ''),
+            'trigger': (alert.get('trigger_type') or 'VOICE').lower(),
+            'trigger_phrase': ac.trigger_text(
+                alert, phrases.get(alert.get('phrase_id'), '')),
             'response_minutes': ac.response_minutes(alert),
             'response_text': _fmt_minutes(ac.response_minutes(alert)),
             'acknowledged_by': alert.get('acknowledged_by') or '',

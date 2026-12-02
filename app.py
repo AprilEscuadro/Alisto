@@ -1771,6 +1771,7 @@ def _alert_card(row, elder, locations=None, phrases=None, sms_counts=None):
         lat, lng, address = ac.alert_location(db, alert.get('location_id'))
     phrase = (phrases.get(alert.get('phrase_id'), '') if phrases is not None
               else ac.alert_phrase_text(db, alert.get('phrase_id')))
+    phrase = ac.trigger_text(alert, phrase)
     sms_count = (sms_counts.get(row['id'], 0) if sms_counts is not None
                  else ac.sms_sent_count(db, row['id']))
     created = _to_ph(alert.get('date_triggered'))
