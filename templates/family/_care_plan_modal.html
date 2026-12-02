@@ -335,6 +335,9 @@
     cp('carePlanModalOverlay').classList.add('open');
     document.body.classList.add('modal-open');
     cpUpdateTotal(false);
+    // Pages call lucide.createIcons() before this modal's markup (it is
+    // included last), so its close "X" would stay an empty <i> without this.
+    if (window.lucide) window.lucide.createIcons();
   }
   function closeCarePlanModal() {
     cp('carePlanModalOverlay').classList.remove('open');
