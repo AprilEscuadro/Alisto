@@ -662,14 +662,44 @@ def bulk_update_alerts():
 # ---------- ELDERLY USERS ----------
 
 
+def _alert_counts_by_elder(elder_ids):
+    """{elder_id: {'today', 'week', 'month', 'year': number of alerts}} in
+    Philippine time (the week starts on Monday). One query for the whole year;
+    the page switches between the four counts itself, so choosing a period
+    in the dropdown costs no extra reads. Every alert counts, including the
+    ones cancelled on the device, the same as the Alerts page's "All"."""
+    today = datetime.now(ac.PH_TIME).replace(
+        hour=0, minute=0, second=0, microsecond=0)
+    starts = {
+        'today': today,
+        'week': today - timedelta(days=today.weekday()),
+        'month': today.replace(day=1),
+        'year': today.replace(month=1, day=1),
+    }
+    counts = {eid: {key: 0 for key in starts} for eid in elder_ids}
+    for alert in _alerts_for(set(elder_ids), since=starts['year']):
+        when = ac.local(alert.get('date_triggered'))
+        mine = counts.get(alert.get('elder_id'))
+        if when is None or mine is None:
+            continue
+        for key, start in starts.items():
+            if when >= start:
+                mine[key] += 1
+    return counts
+
+
 @bhw_bp.route('/elderly')
 @bhw_required
 def elderly_users():
     elders = _elders_in_barangay(g.barangay)
+    rows = _elderly_rows(elders, _open_alerts_by_elder(elders),
+                         device_info.family_counts(db))
+    counts = _alert_counts_by_elder(elders)
+    for row in rows:
+        row['alert_counts'] = counts.get(
+            row['id'], {'today': 0, 'week': 0, 'month': 0, 'year': 0})
     return render_template(
-        'bhw/elderly_users.html', active_page='elderly_users',
-        rows=_elderly_rows(elders, _open_alerts_by_elder(elders),
-                           device_info.family_counts(db)),
+        'bhw/elderly_users.html', active_page='elderly_users', rows=rows,
     )
 
 

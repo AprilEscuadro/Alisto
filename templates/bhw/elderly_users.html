@@ -276,6 +276,15 @@
     </select>
   </label>
   <label class="labeled-select">
+    <span>Alerts</span>
+    <select id="alertRangeFilter" title="Choose the period the Alerts column counts">
+      <option value="today">Today</option>
+      <option value="week">This week</option>
+      <option value="month">This month</option>
+      <option value="year">This year</option>
+    </select>
+  </label>
+  <label class="labeled-select">
     <span>Barangay</span>
     <select disabled title="You can only view residents in your assigned barangay">
       <option>{{ bhw_barangay or '—' }}</option>
@@ -296,6 +305,7 @@
           <th>Address</th>
           <th>Device Status</th>
           <th>Connected Accounts</th>
+          <th>Alerts</th>
           <th>Current Status</th>
           <th>Last Update</th>
           <th class="col-actions">Actions</th>
@@ -311,6 +321,7 @@
           data-status="{{ row.device_status }}"
           data-subtitle="Resident{% if row.age is not none %} · Age {{ row.age }}{% endif %}"
           data-skip-meta="1"
+          data-alert-counts='{{ row.alert_counts|tojson }}'
           data-details='{{ row.details|tojson }}'
         >
           <td>
@@ -341,6 +352,7 @@
             {% endif %}
           </td>
           <td class="nowrap">{{ row.accounts_text }}</td>
+          <td class="nowrap"><strong class="cell-strong alert-count">{{ row.alert_counts.today }}</strong></td>
           <td>
             {% if row.current_status == 'emergency' %}
             <a href="{{ url_for('bhw.alerts', alert=row.open_alert.id) }}" class="badge badge-alert-active badge-link">Emergency</a>
@@ -361,7 +373,7 @@
         </tr>
         {% endfor %}
         <tr class="table-empty" {% if rows %}hidden{% endif %}>
-          <td colspan="8">
+          <td colspan="9">
             <div class="empty-state">
               <span class="empty-icon"><i data-lucide="users-round"></i></span>
               {% if rows %}
@@ -529,6 +541,25 @@
 </div>
 
 <!-- Scripts go AFTER the windows above, so the elements already exist when they run -->
+<script>
+  // ---------- Alerts column: Today / This week / This month / This year ----------
+  (function () {
+    const select = document.getElementById('alertRangeFilter');
+    if (!select) return;
+    function show() {
+      document.querySelectorAll('#elderlyTable tbody tr[data-alert-counts]').forEach((tr) => {
+        let counts = {};
+        try { counts = JSON.parse(tr.dataset.alertCounts) || {}; } catch (e) { }
+        const cell = tr.querySelector('.alert-count');
+        if (cell) cell.textContent = counts[select.value] ?? 0;
+      });
+    }
+    select.addEventListener('change', show);
+    const clear = document.getElementById('elderlyClearFilters');
+    if (clear) clear.addEventListener('click', () => { select.value = 'today'; show(); });
+    show();
+  })();
+</script>
 <script>
   // ---------- Add Elderly window ----------
   (function () {
