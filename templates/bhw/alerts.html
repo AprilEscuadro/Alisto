@@ -138,20 +138,24 @@
                     <form method="POST" action="{{ url_for('bhw.update_alert', alert_id=row.id, action='acknowledge') }}">
                       <button type="submit" class="text-blue" role="menuitem"><i data-lucide="hand"></i> Acknowledge</button>
                     </form>
-                    {% elif row.status == 'acknowledged' %}
-                    {# The reason form is in the details panel. #}
-                    <a role="menuitem" class="text-green" href="{{ url_for('bhw.alerts', alert=row.id) }}">
-                      <i data-lucide="circle-check"></i> Resolve
-                    </a>
-                    {% elif row.status == 'resolved' %}
-                    <a role="menuitem" href="{{ url_for('bhw.alerts', alert=row.id) }}">
-                      <i data-lucide="stethoscope"></i> {{ 'Edit reason' if row.reason_confirmed else 'Set reason' }}
-                    </a>
                     {% endif %}
-                    {% if row.is_open %}
+                    {% if row.status in ('active', 'acknowledged') %}
+                    <button type="button" class="text-green js-open-reason" role="menuitem"
+                            data-url="{{ url_for('bhw.update_alert', alert_id=row.id, action='resolve') }}"
+                            data-title="Resolve alert for {{ row.name }}" data-ok="Mark as resolved"
+                            data-guess="{{ row.reason_guess }}" data-condition="{{ row.medical_condition }}">
+                      <i data-lucide="circle-check"></i> Resolve
+                    </button>
                     <form method="POST" action="{{ url_for('bhw.update_alert', alert_id=row.id, action='false-alarm') }}" class="js-confirm-false-alarm">
                       <button type="submit" class="text-red" role="menuitem"><i data-lucide="circle-x"></i> False alarm</button>
                     </form>
+                    {% elif row.status == 'resolved' %}
+                    <button type="button" class="js-open-reason" role="menuitem"
+                            data-url="{{ url_for('bhw.set_alert_reason', alert_id=row.id) }}"
+                            data-title="{{ 'Edit reason' if row.reason_confirmed else 'Set reason' }} for {{ row.name }}" data-ok="Save reason"
+                            data-guess="{{ row.reason_guess }}" data-condition="{{ row.medical_condition }}">
+                      <i data-lucide="stethoscope"></i> {{ 'Edit reason' if row.reason_confirmed else 'Set reason' }}
+                    </button>
                     {% endif %}
                   </div>
                 </div>
@@ -300,4 +304,70 @@
     {% endif %}
   </aside>
 </section>
+
+<!-- RESOLVE / SET REASON WINDOW (same as the admin Emergency Logs) -->
+<div class="up-modal" id="reasonModal" hidden>
+  <div class="up-backdrop" data-rs-close></div>
+  <div class="up-card" role="dialog" aria-modal="true" aria-labelledby="reasonTitle" style="max-width:420px">
+    <button type="button" class="up-close" data-rs-close aria-label="Close"><i data-lucide="x"></i></button>
+    <form method="POST" id="reasonForm">
+      <div class="up-body">
+        <h2 id="reasonTitle" style="margin:0 0 14px;font-size:18px">Resolve alert</h2>
+        {% with guess='', current='' %}{% include '_reason_fields.html' %}{% endwith %}
+      </div>
+      <footer class="up-foot">
+        <div class="up-foot-left"></div>
+        <div class="up-foot-right">
+          <button type="button" class="up-btn up-btn-ghost" data-rs-close>Cancel</button>
+          <button type="submit" class="up-btn up-btn-dark" id="reasonOk">Mark as resolved</button>
+        </div>
+      </footer>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // Resolve / Set reason window, opened from the row's ⋮ menu.
+  (function () {
+    const modal = document.getElementById('reasonModal');
+    const form = document.getElementById('reasonForm');
+    if (!modal || !form) return;
+    const box = form.querySelector('.reason-fields');
+
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('.js-open-reason');
+      if (btn) {
+        document.querySelectorAll('.row-menu.open').forEach((m) => m.classList.remove('open'));
+        form.action = btn.dataset.url;
+        document.getElementById('reasonTitle').textContent = btn.dataset.title;
+        document.getElementById('reasonOk').textContent = btn.dataset.ok;
+        form.reset();
+        form.querySelector('[name="reason"]').value = btn.dataset.guess || '';
+        const cond = form.querySelector('[name="medical_condition"]');
+        cond.value = btn.dataset.condition || '';
+        if (btn.dataset.condition && cond.value !== btn.dataset.condition) {
+          cond.value = 'Other';      // a typed-in condition
+          form.querySelector('[name="condition_other"]').value = btn.dataset.condition;
+        }
+        if (window.syncReasonFields) window.syncReasonFields(box);
+        modal.hidden = false;
+        document.body.classList.add('up-lock');
+        return;
+      }
+      if (!modal.hidden && e.target.closest('[data-rs-close]')) {
+        modal.hidden = true;
+        document.body.classList.remove('up-lock');
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.hidden) {
+        modal.hidden = true;
+        document.body.classList.remove('up-lock');
+      }
+    });
+    if (window.lucide) window.lucide.createIcons();
+  })();
+</script>
 {% endblock %}
