@@ -1225,7 +1225,9 @@ h2 {
   display: block;
 }
 
-.export-menu-list button {
+.export-menu-list button,
+.export-menu-list a {
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1241,7 +1243,8 @@ h2 {
   color: var(--admin-text);
 }
 
-.export-menu-list button:hover {
+.export-menu-list button:hover,
+.export-menu-list a:hover {
   background: var(--admin-bg);
 }
 

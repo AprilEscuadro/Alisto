@@ -25,6 +25,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import account_profile
 import alerts_common as ac
+import bhw_export
 import device_info
 from barangays import same_barangay, canonical
 from database import db
@@ -1030,6 +1031,57 @@ def reports():
     )
 
 
+def _report_table(report, data):
+    """(header, rows) for one report; shared by the CSV and PDF/Excel/Word downloads."""
+    if report == 'alerts':
+        header = ['Resident', 'Age', 'Alert Type', 'Status', 'Date & Time',
+                  'Location', 'Device', 'Notes']
+        rows = [[r['name'], r['age'] or '', r['type_label'], r['status_label'],
+                 r['full_time'], r['address'], r['device'], r['notes']]
+                for r in data['rows']]
+    elif report == 'response':
+        header = ['Resident', 'Alert Type', 'Date & Time',
+                  'Status', 'Response Time (minutes)']
+        rows = [[r['name'], r['type_label'], r['full_time'], r['status_label'],
+                 '' if r['response_minutes'] is None else round(r['response_minutes'])]
+                for r in data['rows']]
+    else:
+        header = ['Resident', 'Age', 'Address', 'Device Status', 'Current Status',
+                  'Last Update', 'Device ID']
+        rows = [[r['name'], r['age'] or '', r['address'], r['device_status'].title(),
+                 r['current_status'].title(), r['last_update'],
+                 ', '.join(r['device_ids']) or 'No device']
+                for r in data['residents']]
+    return header, rows
+
+
+@bhw_bp.route('/reports/<report>/export/<fmt>')
+@bhw_required
+def export_report(report, fmt):
+    """PDF / Excel / Word version of a report (the CSV link stays as it was)."""
+    if report not in REPORT_FILES or fmt not in bhw_export.FORMATS:
+        flash('Unknown report.', 'error')
+        return redirect(url_for('bhw.reports'))
+
+    range_key = request.args.get('range', 'this_month')
+    if range_key not in REPORT_RANGES:
+        range_key = 'this_month'
+    data = _report_data(range_key)
+    header, rows = _report_table(report, data)
+
+    stats = data['stats']
+    if report == 'residents':
+        summary = [('Elderly Monitored', stats['elderly_monitored'])]
+    else:
+        summary = [('Total Alerts', stats['total_alerts']),
+                   ('Resolved Cases', stats['resolved']),
+                   ('Average Response Time',
+                    '-' if stats['avg_minutes'] is None else f"{stats['avg_minutes']} min")]
+
+    return bhw_export.build(fmt, report, REPORT_FILES[report], g.barangay,
+                            REPORT_RANGES[range_key], summary, header, rows)
+
+
 @bhw_bp.route('/reports/<report>.csv')
 @bhw_required
 def download_report(report):
@@ -1043,26 +1095,9 @@ def download_report(report):
 
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-
-    if report == 'alerts':
-        writer.writerow(['Resident', 'Age', 'Alert Type', 'Status', 'Date & Time',
-                         'Location', 'Device', 'Notes'])
-        for r in data['rows']:
-            writer.writerow([r['name'], r['age'] or '', r['type_label'], r['status_label'],
-                             r['full_time'], r['address'], r['device'], r['notes']])
-    elif report == 'response':
-        writer.writerow(['Resident', 'Alert Type', 'Date & Time',
-                        'Status', 'Response Time (minutes)'])
-        for r in data['rows']:
-            writer.writerow([r['name'], r['type_label'], r['full_time'], r['status_label'],
-                             '' if r['response_minutes'] is None else round(r['response_minutes'])])
-    else:
-        writer.writerow(['Resident', 'Age', 'Address', 'Device Status', 'Current Status',
-                         'Last Update', 'Device ID'])
-        for r in data['residents']:
-            writer.writerow([r['name'], r['age'] or '', r['address'], r['device_status'].title(),
-                             r['current_status'].title(), r['last_update'],
-                             ', '.join(r['device_ids']) or 'No device'])
+    header, rows = _report_table(report, data)
+    writer.writerow(header)
+    writer.writerows(rows)
 
     filename = f"alisto-{report}-{datetime.now(ac.PH_TIME).strftime('%Y-%m-%d')}.csv"
     return Response(

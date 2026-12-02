@@ -1,6 +1,21 @@
 {% extends 'bhw/base.html' %}
 {% block title %}Reports{% endblock %}
 
+{# One download button that opens a format list: PDF, Excel, Word or CSV. #}
+{% macro export_menu(report, btn_class, label) %}
+<div class="export-menu">
+  <button type="button" class="{{ btn_class }} export-menu-btn" aria-haspopup="true" aria-expanded="false">
+    <i data-lucide="download"></i> {{ label }} <i data-lucide="chevron-down"></i>
+  </button>
+  <div class="export-menu-list" role="menu">
+    <a role="menuitem" href="{{ url_for('bhw.export_report', report=report, fmt='pdf', range=range_key) }}"><i data-lucide="file-text"></i> PDF (.pdf)</a>
+    <a role="menuitem" href="{{ url_for('bhw.export_report', report=report, fmt='excel', range=range_key) }}"><i data-lucide="file-spreadsheet"></i> Excel (.xlsx)</a>
+    <a role="menuitem" href="{{ url_for('bhw.export_report', report=report, fmt='word', range=range_key) }}"><i data-lucide="file-type"></i> Word (.docx)</a>
+    <a role="menuitem" href="{{ url_for('bhw.download_report', report=report, range=range_key) }}"><i data-lucide="sheet"></i> CSV (.csv)</a>
+  </div>
+</div>
+{% endmacro %}
+
 {% block content %}
 <div class="admin-page-header">
   <div>
@@ -15,9 +30,7 @@
         {% endfor %}
       </select>
     </label>
-    <a href="{{ url_for('bhw.download_report', report='alerts', range=range_key) }}" class="btn btn-primary">
-      <i data-lucide="download"></i> Export Report
-    </a>
+    {{ export_menu('alerts', 'btn btn-primary', 'Export Report') }}
   </div>
 </div>
 
@@ -138,9 +151,7 @@
           <td class="nowrap">{{ ranges[range_key] }}</td>
           <td><span class="badge badge-active">Ready</span></td>
           <td class="col-actions">
-            <a href="{{ url_for('bhw.download_report', report=key, range=range_key) }}" class="btn btn-outline btn-outline-primary btn-sm">
-              <i data-lucide="download"></i> Download
-            </a>
+            {{ export_menu(key, 'btn btn-outline btn-outline-primary btn-sm', 'Download') }}
           </td>
         </tr>
         {% endfor %}
