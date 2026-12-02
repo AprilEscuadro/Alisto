@@ -1340,11 +1340,15 @@ body.modal-open {
   object-fit: cover;
 }
 
-/* ...but the pin's photo must stay a 44px circle: the rule above stretched
-   it across the whole card (an oval) once a loved one had a photo. */
-.location-map img.map-avatar-marker {
-  width: 44px;
-  height: 44px;
+/* The pin's photo is a background on a fixed 44px circle (see the script in
+   family/dashboard.html), so the picture's own size or shape never matters. */
+.map-avatar-photo {
+  box-sizing: border-box;
+  flex: none;
+  background-color: #e5e7eb;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .location-map-empty {

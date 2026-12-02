@@ -541,13 +541,22 @@
           maxZoom: 19,
         }).addTo(map);
 
-        const avatarHtml = photo
-          ? `<img src="${photo}" class="map-avatar-marker" alt="" />`
-          : `<div class="map-avatar-marker map-avatar-initials">${initials}</div>`;
+        // The photo is a CSS background on a fixed 44px circle, not an <img>:
+        // an <img> took its width from the picture's own shape (wide or tall
+        // photos came out as ovals), a background is always cropped to fit.
+        const avatar = document.createElement("div");
+        avatar.className = "map-avatar-marker";
+        if (photo) {
+          avatar.classList.add("map-avatar-photo");
+          avatar.style.backgroundImage = `url("${photo.replace(/"/g, "%22")}")`;
+        } else {
+          avatar.classList.add("map-avatar-initials");
+          avatar.textContent = initials;
+        }
 
         const emergency = mapEl.dataset.emergency === "1";
         const avatarIcon = L.divIcon({
-          html: avatarHtml,
+          html: avatar,
           className:
             "map-avatar-icon-wrapper" + (emergency ? " is-emergency" : ""),
           iconSize: [44, 44],

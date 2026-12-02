@@ -75,12 +75,25 @@ const AlistoMap = (function () {
   }
 
   function buildIcon(elder) {
-    const inner = elder.photo_url
-      ? `<img src="${escapeHtml(elder.photo_url)}" alt="" />`
-      : escapeHtml(elder.initials || "?");
+    // The photo is a background on a fixed-size circle, never an <img>: an
+    // <img> took its shape from the picture itself and came out oval.
+    const status = String(elder.status || "").replace(/[^a-z-]/g, "");
+    const wrap = document.createElement("div");
+    wrap.className = `alisto-pin-wrap ${status}`;
+    const pin = document.createElement("div");
+    pin.className = `alisto-pin ${status}`;
+    if (elder.photo_url) {
+      pin.style.backgroundImage = `url("${String(elder.photo_url).replace(/"/g, "%22")}")`;
+      pin.style.backgroundSize = "cover";
+      pin.style.backgroundPosition = "center";
+      pin.style.backgroundRepeat = "no-repeat";
+    } else {
+      pin.textContent = elder.initials || "?";
+    }
+    wrap.appendChild(pin);
 
     return L.divIcon({
-      html: `<div class="alisto-pin-wrap ${escapeHtml(elder.status)}"><div class="alisto-pin ${escapeHtml(elder.status)}">${inner}</div></div>`,
+      html: wrap,
       className: "",
       iconSize: [38, 38],
       iconAnchor: [19, 19],
