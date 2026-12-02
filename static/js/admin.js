@@ -146,6 +146,11 @@
             message: 'They will be closed as false alarms and stop showing as active. This cannot be undone.',
             okLabel: 'Yes, False Alarm', danger: true,
           },
+          'delete': {
+            title: `Delete ${what}?`,
+            message: 'They will be permanently deleted together with their SMS records and status history. Alerts that are still active (not yet responded to) are skipped. This cannot be undone.',
+            okLabel: 'Delete permanently', danger: true,
+          },
         };
         request = copy[$('#bulkAction').value] || null;
       } else if (form.classList.contains('js-confirm-add-devices')) {
@@ -662,11 +667,6 @@
     }).observe(table.tBodies[0], { attributes: true, attributeFilter: ['hidden'], subtree: true });
 
     bar.addEventListener('click', (e) => {
-      if (e.target.closest('#bulkClear')) {
-        boxes().forEach((b) => { b.checked = false; });
-        sync();
-        return;
-      }
       const btn = e.target.closest('[data-bulk]');
       if (!btn) return;
       $('#bulkAction').value = btn.dataset.bulk;

@@ -614,14 +614,42 @@ def set_alert_reason(alert_id):
 @bhw_bp.route('/alerts/bulk', methods=['POST'])
 @bhw_required
 def bulk_update_alerts():
-    """Responding / Resolved / False Alarm for every ticked row at once."""
+    """Responding / Resolved / False Alarm / Delete for every ticked row at once."""
     action = request.form.get('action')
     ids = list(dict.fromkeys(request.form.getlist('alert_ids')))[:50]
-    if action not in ('acknowledge', 'resolve', 'false-alarm') or not ids:
+    if action not in ('acknowledge', 'resolve', 'false-alarm', 'delete') or not ids:
         flash('Tick at least one alert first.', 'error')
         return redirect(url_for('bhw.alerts'))
 
     mine = _elders_in_barangay(g.barangay)
+
+    if action == 'delete':
+        # Permanent, like the admin's delete: the alert plus its SMS rows and
+        # status history. Only this barangay's alerts, and never one that is
+        # still waiting for a response (it is still ringing for the family).
+        done = skipped = 0
+        for alert_id in ids:
+            ref = db.collection(ac.ALERT_COLLECTION).document(alert_id)
+            doc = ref.get()
+            alert = doc.to_dict() if doc.exists else None
+            if (not alert or alert.get('elder_id') not in mine
+                    or ac.row_status(alert) in ac.OPEN_STATUSES):
+                skipped += 1
+                continue
+            batch = db.batch()
+            for coll in (ac.NOTIFICATION_COLLECTION, ac.STATUS_HISTORY_COLLECTION):
+                for d in db.collection(coll).where('alert_id', '==', alert_id).stream():
+                    batch.delete(d.reference)
+            batch.delete(ref)
+            batch.commit()
+            done += 1
+        ac._forget_fallback()
+        msg = f"{done} alert{'s' if done != 1 else ''} deleted."
+        if skipped:
+            msg += f" {skipped} skipped (still active, or not in your barangay)."
+        flash(msg, 'success' if done else 'info')
+        return redirect(url_for('bhw.alerts'))
+
     done = skipped = 0
     acked_elders = set()   # acknowledge() also acknowledges that elder's other open alerts
 
