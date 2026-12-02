@@ -1601,6 +1601,23 @@ def loved_one_upload_photo(elder_id):
     return jsonify(success=True, photo_url=photo_url, message='Photo updated.')
 
 
+@app.route('/loved-ones/<elder_id>/photo/remove', methods=['POST'])
+def loved_one_remove_photo(elder_id):
+    """Takes the photo off a loved one; every page falls back to their initials."""
+    if 'user_id' not in session:
+        return jsonify(success=False, message='Please log in first.'), 401
+
+    elder_doc, _ = _get_elder_if_linked(elder_id)
+    if not elder_doc:
+        return jsonify(success=False, message='Loved one not found.'), 404
+
+    db.collection('elder_profile').document(elder_id).update({
+        'photo_url': firestore.DELETE_FIELD,
+        'photo_updated_at': firestore.DELETE_FIELD,
+    })
+    return jsonify(success=True, message='Photo removed.')
+
+
 @app.route('/loved-ones/<elder_id>/delete', methods=['POST'])
 def loved_one_delete(elder_id):
     """Removes this loved one from YOUR account only.

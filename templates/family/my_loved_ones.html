@@ -1279,6 +1279,9 @@
                       <option value="Other">Other</option>
                     </select>
                     <span class="card-status" id="viewLovedOneStatus"></span>
+                    <button type="button" class="lo-remove-photo" id="viewLovedOnePhotoRemoveBtn" hidden>
+                      <i data-lucide="image-off"></i> Remove photo
+                    </button>
                   </div>
                 </div>
 
@@ -1880,6 +1883,9 @@
         const imgEl = document.getElementById("viewLovedOneImg");
         const photoBtn = document.getElementById("viewLovedOnePhotoBtn");
         const photoInput = document.getElementById("viewLovedOnePhotoInput");
+        const photoRemoveBtn = document.getElementById(
+          "viewLovedOnePhotoRemoveBtn",
+        );
 
         const nameEl = document.getElementById("viewLovedOneName");
         const relationshipEl = document.getElementById(
@@ -2110,6 +2116,7 @@
               imgEl.style.display = "none";
               initialsEl.style.display = "";
             }
+            photoRemoveBtn.hidden = !elder.photo_url;
 
             dobEl.textContent = elder.date_of_birth || "Not set";
             addressEl.textContent = elder.address || "Not set";
@@ -2212,6 +2219,7 @@
               imgEl.src = data.photo_url;
               imgEl.style.display = "";
               initialsEl.style.display = "none";
+              photoRemoveBtn.hidden = false;
               showAlert(data.message || "Photo updated.", "success");
             } else {
               showAlert(data.message || "Could not update photo.", "error");
@@ -2224,6 +2232,38 @@
           }
 
           photoInput.value = "";
+        });
+
+        // ---- Remove photo ----
+        photoRemoveBtn.addEventListener("click", async () => {
+          if (!currentElderId) return;
+          if (!confirm("Remove this photo? Their initials will show instead."))
+            return;
+          clearAlert();
+          photoRemoveBtn.disabled = true;
+          try {
+            const res = await fetch(
+              `/loved-ones/${currentElderId}/photo/remove`,
+              { method: "POST" },
+            );
+            const data = await res.json();
+            if (data.success) {
+              dataChanged = true; // the cards behind refresh when this closes
+              imgEl.removeAttribute("src");
+              imgEl.style.display = "none";
+              initialsEl.style.display = "";
+              photoRemoveBtn.hidden = true;
+              showAlert(data.message || "Photo removed.", "success");
+            } else {
+              showAlert(data.message || "Could not remove the photo.", "error");
+            }
+          } catch (err) {
+            showAlert(
+              "Cannot reach the server. Check your connection and try again.",
+              "error",
+            );
+          }
+          photoRemoveBtn.disabled = false;
         });
 
         // ---- Delete loved one ----
