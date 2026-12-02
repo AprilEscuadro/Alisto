@@ -320,20 +320,31 @@ def _export_table(d):
         ('Most common reason', d['top_reason'] or '-'),
         ('Average age of residents', d['avg_age'] if d['avg_age'] is not None else '-'),
     ]
-    rows = []
+    sections = []
 
-    def section(name, items):
-        rows.extend([name, label, count] for label, count in items)
+    def section(name, first_col, items):
+        """One small table: label | emergencies | share of that table (%)."""
+        items = list(items)
+        whole = sum(n for _, n in items)
+        sections.append((name, [first_col, 'Emergencies', 'Share (%)'],
+                         [[label, n, round(100 * n / whole) if whole else 0]
+                          for label, n in items]))
 
-    section('Reason', [(r['label'], r['count']) for r in d['reasons']])
-    section('Medical condition', [(r['label'], r['count']) for r in d['conditions']])
-    section('Age group', [(r['label'], r['count']) for r in d['ages']])
-    section('How triggered', [('Voice', d['voice']), ('Button', d['button'])])
-    section('Day of the week', zip(d['day_names'], d['by_day']))
-    section('Time of day', zip(d['block_labels'], d['by_block']))
-    section('Month', [(r['month'], r['count']) for r in d['monthly']])
-    section('Barangay (top 10)', [(r['barangay'], r['count']) for r in d['ranking']])
-    return summary, ['Section', 'Item', 'Emergencies'], rows
+    section('Reasons for the emergencies', 'Reason',
+            [(r['label'], r['count']) for r in d['reasons']])
+    section('Medical emergencies by condition', 'Condition',
+            [(r['label'], r['count']) for r in d['conditions']])
+    section('Age of the residents', 'Age group',
+            [(r['label'], r['count']) for r in d['ages']])
+    section('How the alert was triggered', 'Trigger',
+            [('Voice', d['voice']), ('Button', d['button'])])
+    section('Emergencies by day of the week', 'Day', zip(d['day_names'], d['by_day']))
+    section('Emergencies by time of day', 'Time', zip(d['block_labels'], d['by_block']))
+    section('Emergencies per month', 'Month',
+            [(r['month'], r['count']) for r in d['monthly']])
+    section('Barangays with the most emergencies (top 10)', 'Barangay',
+            [(r['barangay'], r['count']) for r in d['ranking']])
+    return summary, sections
 
 
 @responder_bp.route('/analytics/export/<fmt>')
@@ -350,19 +361,24 @@ def analytics_export(fmt):
 
     alerts, barangay_of, birth_of = _load()
     data = aggregate(alerts, barangay_of, barangay, start, end, birth_of)
-    summary, header, rows = _export_table(data)
+    summary, sections = _export_table(data)
     scope = f'Barangay {barangay}' if barangay else 'All Cebu City'
 
     if fmt == 'csv':
+        # Same layout as the other files: each table has a title and a blank
+        # line after it.
         buffer = io.StringIO()
         writer = csv.writer(buffer)
         writer.writerow(['Emergency Analytics', scope, period_label])
         writer.writerow([])
-        writer.writerow(['Summary', 'Value'])
+        writer.writerow(['Summary'])
+        writer.writerow(['Metric', 'Value'])
         writer.writerows(summary)
-        writer.writerow([])
-        writer.writerow(header)
-        writer.writerows(rows)
+        for name, head, data_rows in sections:
+            writer.writerow([])
+            writer.writerow([name])
+            writer.writerow(head)
+            writer.writerows(data_rows)
         filename = f"alisto-responder-analytics-{datetime.now(ac.PH_TIME).strftime('%Y-%m-%d')}.csv"
         return Response(
             '﻿' + buffer.getvalue(),       # BOM so Excel reads it as UTF-8
@@ -370,8 +386,8 @@ def analytics_export(fmt):
             headers={'Content-Disposition': f'attachment; filename={filename}'})
 
     return bhw_export.build(fmt, 'responder-analytics', 'Emergency Analytics',
-                            barangay, period_label, summary, header, rows,
-                            scope=scope)
+                            barangay, period_label, summary, [], [],
+                            scope=scope, sections=sections)
 
 
 # ---------- MY PROFILE (same behaviour as the BHW/family page) ----------
