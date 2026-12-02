@@ -258,6 +258,9 @@ const AlistoMap = (function () {
         open();
       });
     });
+
+    // /dashboard?map=1 (e.g. from an alert's "View on ALISTO Map") opens it straight away.
+    if (new URLSearchParams(window.location.search).get("map") === "1") open();
   });
 
   return { open, close, reload: load };

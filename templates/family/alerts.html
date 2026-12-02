@@ -503,6 +503,17 @@
                       <span class="fa-badge fa-badge-{{ group }}">{{ alert.status }}</span>
                     </td>
                     <td class="fa-col-action">
+                      {# Same single action as the mobile app: "Respond". #}
+                      {% if alert.is_open %}
+                      <button
+                        type="button"
+                        class="alert-btn alert-btn-danger fa-respond-btn"
+                        data-alert-id="{{ alert.id }}"
+                        data-alert-action="acknowledge"
+                      >
+                        I'm Responding
+                      </button>
+                      {% endif %}
                       <button
                         type="button"
                         class="fa-link-btn"
@@ -830,12 +841,11 @@
             if (a.type !== "emergency") body.append(row("Note", a.reason));
 
             if (a.gps_verified) {
+              // ALISTO's own live map (opens on the dashboard), not Google Maps.
               const link = document.createElement("a");
-              link.href = `https://www.google.com/maps?q=${a.latitude},${a.longitude}`;
-              link.target = "_blank";
-              link.rel = "noopener";
+              link.href = "/dashboard?map=1";
               link.className = "alert-map-link";
-              link.textContent = "Open location in Google Maps";
+              link.textContent = "View on ALISTO Map";
               body.append(link);
             }
 
@@ -857,9 +867,9 @@
             }
 
             if (a.is_open) {
+              // The app's family side only has "Respond"; resolving is the BHW's job.
               [
                 ["acknowledge", "I'm Responding", "alert-btn-danger"],
-                ["resolve", "Resolve", "alert-btn-success"],
               ].forEach(([action, label, cls]) => {
                 const b = document.createElement("button");
                 b.type = "button";

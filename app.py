@@ -1753,7 +1753,8 @@ HISTORY_STATUS_LABELS = {
 }
 
 
-def _alert_card(row, elder, locations=None, phrases=None, sms_counts=None):
+def _alert_card(row, elder, locations=None, phrases=None, sms_counts=None,
+                live_cache=None):
     """One alert shaped for templates/family/alerts.html. Pass pre-fetched
     locations/phrases/sms_counts (from the ac.*_bulk() helpers) when
     rendering a LIST of alerts, so this doesn't do 3 fresh Firestore round
@@ -1769,6 +1770,18 @@ def _alert_card(row, elder, locations=None, phrases=None, sms_counts=None):
             alert.get('location_id'), (None, None, None))
     else:
         lat, lng, address = ac.alert_location(db, alert.get('location_id'))
+
+    # The Pi attaches location_id to an alert only at the END of its emergency
+    # flow (about a minute after the button press), so a fresh alert has no
+    # location yet. While the emergency is still going, show where the device
+    # last reported itself instead of "Location not recorded". Finished alerts
+    # keep only what was recorded for them (a cancelled one never gets any).
+    if lat is None and status in ('active', 'acknowledged') and alert.get('device_id'):
+        cache = live_cache if live_cache is not None else {}
+        device_id = alert['device_id']
+        if device_id not in cache:
+            cache[device_id] = ac.latest_device_location(db, device_id)[:3]
+        lat, lng, address = cache[device_id]
     phrase = ac.trigger_text(alert)     # the category only, as in the app
     sms_count = (sms_counts.get(row['id'], 0) if sms_counts is not None
                  else ac.sms_sent_count(db, row['id']))
@@ -1811,7 +1824,9 @@ def _family_alert_cards():
     locations = ac.alert_locations_bulk(
         db, (r['data'].get('location_id') for r in rows))
     sms_counts = ac.sms_sent_counts_bulk(db, (r['id'] for r in rows))
-    return [_alert_card(r, elders[r['elder_id']], locations, None, sms_counts) for r in rows]
+    live_cache = {}     # device_id -> last reported GPS, one read per device
+    return [_alert_card(r, elders[r['elder_id']], locations, None, sms_counts, live_cache)
+            for r in rows]
 
 
 def _get_linked_alert(alert_id):

@@ -865,6 +865,15 @@ button.alert-btn:disabled {
 .fa-col-action {
   width: 70px;
   text-align: center !important;
+  white-space: nowrap;
+}
+
+/* The "I'm Responding" button that sits in the Action column of an open alert. */
+.fa-respond-btn {
+  padding: 6px 10px;
+  font-size: 12px;
+  margin-right: 4px;
+  vertical-align: middle;
 }
 
 .fa-nowrap {
