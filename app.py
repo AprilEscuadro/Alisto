@@ -3614,10 +3614,10 @@ DEFAULT_FAQS = [
 ]
 
 DEFAULT_SUPPORT_CONTACT = {
-    'phone': 'Not set yet',
+    'phone': '0965 953 6513',
     'phone_hours': 'Mon–Fri, 8:00 AM – 5:00 PM',
-    'email': 'Not set yet',
-    'address_line1': 'Barangay Sudlon II Hall',
+    'email': 'alistodevice@gmail.com',
+    'address_line1': 'University of Cebu Main Campus, Sanciangko Street',
     'address_line2': 'Cebu City, Cebu, Philippines',
     'response_time': '24 hours',
 }
