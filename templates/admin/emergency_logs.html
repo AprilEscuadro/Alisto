@@ -118,7 +118,8 @@
           data-status="{{ row.status }}"
           data-name="{{ row.name }}"
           data-alert='{{ {
-            "name": row.name, "initials": row.initials, "age": row.age, "code": row.code,
+            "name": row.name, "initials": row.initials, "elder_id": row.elder_id,
+            "age": row.age, "code": row.code,
             "status": row.status, "status_label": row.status_label,
             "full_time": row.full_time, "device": row.device,
             "trigger": row.trigger_phrase, "barangay": row.place, "location": row.place_sub,
@@ -282,11 +283,17 @@
   </div>
 </div>
 
+{# Each resident's photo once (not once per alert row): {elder_id: photo} #}
+{% set ns = namespace(photos={}) %}
+{% for row in rows if row.photo and row.elder_id %}{% set _ = ns.photos.update({row.elder_id: row.photo}) %}{% endfor %}
+<script id="elderPhotos" type="application/json">{{ ns.photos|tojson }}</script>
+
 <script>
   // ---------- Alert details window ----------
   (function () {
     const modal = document.getElementById('alertModal');
     if (!modal) return;
+    const ELDER_PHOTOS = JSON.parse((document.getElementById('elderPhotos') || { textContent: '{}' }).textContent);
     const body = document.getElementById('alertBody');
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => (
       { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -322,7 +329,12 @@
     function open(tr) {
       const d = JSON.parse(tr.dataset.alert || '{}');
 
-      document.getElementById('alertAvatar').textContent = d.initials || '?';
+      // Resident's photo (kept once per resident, not once per row); initials if none.
+      const av = document.getElementById('alertAvatar');
+      const photo = ELDER_PHOTOS[d.elder_id];
+      av.textContent = d.initials || '?';
+      av.classList.toggle('avatar-photo', !!photo);
+      av.style.backgroundImage = photo ? 'url("' + String(photo).replace(/"/g, '%22') + '")' : '';
       document.getElementById('alertName').textContent = d.name || 'Unknown resident';
       document.getElementById('alertBadges').innerHTML =
         `<span class="up-pill up-pill-${TONE[d.status] || 'archived'}"><i data-lucide="${ICON[d.status] || 'circle'}"></i>${esc(d.status_label)}</span>

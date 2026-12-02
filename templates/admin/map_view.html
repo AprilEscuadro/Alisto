@@ -116,7 +116,7 @@
          data-barangay="{{ alert.barangay }}"
          data-status="{{ status_by_elder.get(alert.elder_id, 'none') }}"
          {% if loop.index > 4 %}data-extra="1" hidden{% endif %}>
-        <span class="admin-avatar-lg avatar-elderly">{{ alert.initials }}</span>
+        <span class="admin-avatar-lg avatar-elderly{% if alert.photo %} avatar-photo{% endif %}"{% if alert.photo %} style="background-image:url('{{ alert.photo }}')"{% endif %}>{{ alert.initials }}</span>
         <span class="map-list-body">
           <strong>{{ alert.name }}{% if alert.age %}, {{ alert.age }}{% endif %}</strong>
           <small>{{ alert.location }}</small>
@@ -149,7 +149,7 @@
         data-barangay="{{ row.barangay }}"
         data-name="{{ row.name }}"
       >
-        <span class="admin-avatar-lg avatar-elderly">{{ row.initials }}</span>
+        <span class="admin-avatar-lg avatar-elderly{% if row.photo %} avatar-photo{% endif %}"{% if row.photo %} style="background-image:url('{{ row.photo }}')"{% endif %}>{{ row.initials }}</span>
         <span class="map-list-body">
           <strong>{{ row.name }}{% if row.age %}, {{ row.age }}{% endif %}</strong>
           <small>{{ row.short_address }}</small>
@@ -219,6 +219,18 @@
     // first render -- an admin who has since panned/zoomed to look at one
     // barangay shouldn't get yanked back out to fit everyone just because
     // a 15-second poll came in.
+    // Pin with the resident's photo (initials when there is none).
+    function pinEl(p, colour, pinClass) {
+      const pin = document.createElement('span');
+      pin.className = pinClass + (p.photo ? ' has-photo' : '');
+      pin.style.setProperty('--pin', colour);
+      if (p.photo) pin.style.backgroundImage = 'url("' + String(p.photo).replace(/"/g, '%22') + '")';
+      const b = document.createElement('b');
+      b.textContent = p.initials || '';
+      pin.appendChild(b);
+      return pin;
+    }
+
     function renderMarkers(points, fitBounds) {
       const openId = Object.keys(markers).find((id) => markers[id].isPopupOpen());
 
@@ -237,7 +249,7 @@
         const marker = L.marker([p.latitude, p.longitude], {
           icon: L.divIcon({
             className: 'map-pin-icon',
-            html: `<span class="${pinClass}" style="--pin:${colour}"><b>${p.initials}</b></span>`,
+            html: pinEl(p, colour, pinClass),
             iconSize: [38, 46], iconAnchor: [19, 46], popupAnchor: [0, -44],
           }),
         }).addTo(map);

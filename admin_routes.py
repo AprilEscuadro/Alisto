@@ -113,6 +113,13 @@ def _initials(name):
     return ''.join(p[0] for p in parts[:2]).upper() or '?'
 
 
+def _acct_photo(user):
+    """A user account's profile photo as a data URL (stored as photoBase64,
+    a JPEG), or None -- the page then shows the person's initials."""
+    encoded = (user or {}).get('photoBase64')
+    return f'data:image/jpeg;base64,{encoded}' if encoded else None
+
+
 def _short_id(prefix, doc_id):
     return f'{prefix}-{doc_id[:6].upper()}'
 
@@ -535,6 +542,7 @@ def _rows_from_alerts(alerts, lookups=True):
             'elder_id': alert.get('elder_id'),
             'name': name,
             'initials': _initials(name),
+            'photo': elder.get('photo_url') or None,
             'age': _age(elder.get('date_of_birth')),
             'device': serial or '—',
             'barangay': _barangay_of(elder.get('address')),
@@ -610,6 +618,7 @@ def _resident_rows():
             'id': elder_id,
             'name': name,
             'initials': _initials(name),
+            'photo': elder.get('photo_url') or None,
             'age': _age(elder.get('date_of_birth')),
             'barangay': _barangay_of(elder.get('address')),
             'address': _address_text(elder.get('address')),
@@ -801,6 +810,7 @@ def users():
             'id': elder_id, 'display_id': _short_id('ELD', elder_id), 'type': 'elderly',
             'barangay': elder_barangay.get(elder_id, ''),
             'name': elder.get('full_name') or 'Unnamed', 'initials': _initials(elder.get('full_name')),
+            'photo': elder.get('photo_url') or None,
             'phone': None, 'email': None,
             'devices': devices_per_elder.get(elder_id, 0),
             'device_state': device_state_per_elder.get(elder_id),
@@ -831,6 +841,7 @@ def users():
         row = {
             'id': user_id, 'type': role,
             'name': user.get('full_name') or 'Unnamed', 'initials': _initials(user.get('full_name')),
+            'photo': _acct_photo(user),
             'phone': user.get('contact_number') or None, 'email': user.get('email') or None,
             # filled in below (family: from loved ones, BHW: assigned)
             'barangay': '',
@@ -1859,7 +1870,8 @@ def _map_points(residents):
             continue
         live_alert = r['open_alert']
         points.append({
-            'id': r['id'], 'name': r['name'], 'initials': r['initials'], 'age': r['age'],
+            'id': r['id'], 'name': r['name'], 'initials': r['initials'],
+            'photo': r['photo'], 'age': r['age'],
             'address': r['short_address'], 'barangay': r['barangay'],
             'latitude': r['latitude'], 'longitude': r['longitude'],
             'status': 'alert',
@@ -1882,7 +1894,8 @@ def _map_points_all(residents):
         live = r['open_alert'] if (
             r['open_alert'] and _is_fresh_alert(r['open_alert'])) else None
         points.append({
-            'id': r['id'], 'name': r['name'], 'initials': r['initials'], 'age': r['age'],
+            'id': r['id'], 'name': r['name'], 'initials': r['initials'],
+            'photo': r['photo'], 'age': r['age'],
             'address': r['short_address'], 'barangay': r['barangay'],
             'latitude': r['latitude'], 'longitude': r['longitude'],
             'active': bool(live),
@@ -1965,6 +1978,7 @@ def _live_map_points():
         barangay = _barangay_of(elder.get('address'))
         points.append({
             'id': elder_id, 'name': name, 'initials': _initials(name),
+            'photo': elder.get('photo_url') or None,
             'age': _age(elder.get('date_of_birth')),
             'address': _short_address(elder.get('address')), 'barangay': barangay,
             'latitude': lat, 'longitude': lng,
@@ -2579,6 +2593,7 @@ def _subscription_rows():
             'id': elder_id,
             'name': name,
             'initials': _initials(name),
+            'photo': elder.get('photo_url') or None,
             'display_id': _short_id('ELD', elder_id),
             'barangay': _barangay_of(elder.get('address')),
             'devices': [d for d, _ in devices_by_elder.get(elder_id, [])],

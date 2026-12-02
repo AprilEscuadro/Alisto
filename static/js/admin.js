@@ -1303,10 +1303,20 @@
       <h3 class="up-section-title"><i data-lucide="${icon}"></i>${esc(title)}</h3>${inner}</section>`;
   }
 
+  // Photo of a person already listed in the table (looked up by name), as a
+  // CSS `url(...)` value, or '' -- the initials are shown then.
+  function photoFor(name) {
+    const key = String(name || '').trim().toLowerCase();
+    const tr = $$('#usersTable tbody tr').find((r) => (r.dataset.name || '').trim().toLowerCase() === key);
+    const av = tr && $('.admin-avatar-lg', tr);
+    return av ? av.style.backgroundImage : '';
+  }
+
   function person(name, sub, tone, extra) {
     const initials = name.split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase();
+    const photo = photoFor(name);
     return `<div class="up-person">
-      <span class="up-person-avatar tone-${tone}">${esc(initials)}</span>
+      <span class="up-person-avatar tone-${tone}${photo ? ' avatar-photo' : ''}"${photo ? ` style="background-image:${esc(photo)}"` : ''}>${esc(initials)}</span>
       <div><strong>${esc(name)}</strong>${sub ? `<small>${esc(sub)}</small>` : ''}${extra ? `<small>${esc(extra)}</small>` : ''}</div></div>`;
   }
 
@@ -1320,8 +1330,11 @@
   function renderHero() {
     const ds = row.dataset;
     const av = $('#upAvatar');
-    av.textContent = $('.admin-avatar-lg', row).textContent.trim();
-    av.className = `up-avatar avatar-${ds.type}`;
+    const rowAv = $('.admin-avatar-lg', row);
+    const photo = rowAv.style.backgroundImage;   // the table avatar already has the photo, if any
+    av.textContent = rowAv.textContent.trim();
+    av.className = `up-avatar avatar-${ds.type}${photo ? ' avatar-photo' : ''}`;
+    av.style.backgroundImage = photo || '';
     $('#upName').textContent = ds.name;
     card.dataset.type = ds.type;
     $('#upBadges').innerHTML =

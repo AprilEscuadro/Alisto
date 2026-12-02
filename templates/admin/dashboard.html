@@ -77,7 +77,7 @@
     <div class="recent-alerts">
       {% for alert in recent_alerts %}
       <a href="{{ url_for('admin.emergency_logs') }}" class="recent-alert recent-alert-{{ alert.status_class }}">
-        <span class="admin-avatar-lg avatar-elderly">{{ alert.initials }}</span>
+        <span class="admin-avatar-lg avatar-elderly{% if alert.photo %} avatar-photo{% endif %}"{% if alert.photo %} style="background-image:url('{{ alert.photo }}')"{% endif %}>{{ alert.initials }}</span>
         <div class="recent-alert-body">
           <strong>{{ alert.name }}{% if alert.age %}, {{ alert.age }}{% endif %}</strong>
           <span>{{ alert.location }}</span>
@@ -178,6 +178,18 @@
     // page -- without this, this widget only ever shows whatever was true
     // the moment the dashboard happened to load, and a new emergency (or
     // one getting acknowledged) never shows up until a manual refresh.
+    // Pin with the resident's photo (initials when there is none).
+    function pinEl(p, colour, pinClass) {
+      const pin = document.createElement('span');
+      pin.className = pinClass + (p.photo ? ' has-photo' : '');
+      pin.style.setProperty('--pin', colour);
+      if (p.photo) pin.style.backgroundImage = 'url("' + String(p.photo).replace(/"/g, '%22') + '")';
+      const b = document.createElement('b');
+      b.textContent = p.initials || '';
+      pin.appendChild(b);
+      return pin;
+    }
+
     function renderMarkers(points, fitBounds) {
       const openId = Object.keys(markers).find((id) => markers[id].isPopupOpen());
 
@@ -190,7 +202,7 @@
         const marker = L.marker([p.latitude, p.longitude], {
           icon: L.divIcon({
             className: 'map-pin-icon',
-            html: `<span class="${pinClass}" style="--pin:${colour}"><b>${p.initials}</b></span>`,
+            html: pinEl(p, colour, pinClass),
             iconSize: [38, 46], iconAnchor: [19, 46], popupAnchor: [0, -44],
           }),
         }).addTo(map).bindPopup(`

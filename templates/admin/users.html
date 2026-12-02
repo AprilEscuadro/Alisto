@@ -166,7 +166,7 @@
           <td class="col-check"><input type="checkbox" class="user-check" name="picked" value="{{ row.type }}:{{ row.id }}" form="bulkDeleteUsers" aria-label="Select {{ row.name }}"></td>
           <td>
             <div class="user-cell">
-              <span class="admin-avatar-lg avatar-{{ row.type }}">{{ row.initials }}</span>
+              <span class="admin-avatar-lg avatar-{{ row.type }}{% if row.photo %} avatar-photo{% endif %}"{% if row.photo %} style="background-image:url('{{ row.photo }}')"{% endif %}>{{ row.initials }}</span>
               <div>
                 <strong>{{ row.name }}</strong>
                 <small>ID: {{ row.display_id }}</small>

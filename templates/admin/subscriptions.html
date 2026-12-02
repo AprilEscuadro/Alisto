@@ -161,7 +161,7 @@
         <tr data-status="{{ row.status }}">
           <td>
             <div class="user-cell">
-              <span class="admin-avatar-lg avatar-elderly">{{ row.initials }}</span>
+              <span class="admin-avatar-lg avatar-elderly{% if row.photo %} avatar-photo{% endif %}"{% if row.photo %} style="background-image:url('{{ row.photo }}')"{% endif %}>{{ row.initials }}</span>
               <div>
                 <strong>{{ row.name }}</strong>
                 <small>{{ row.display_id }}{% if row.barangay %} · {{ row.barangay }}{% endif %}</small>

@@ -2325,6 +2325,31 @@ h2 {
   border-top: 10px solid var(--pin, #94a3b8);
 }
 
+/* A person's photo on a pin or avatar: a background on a fixed-size circle,
+   never an <img>, so the size can't depend on the picture's proportions.
+   Initials are shown when there is no photo. !important because the
+   dark-theme rules reset `background` with the shorthand. */
+.map-pin.has-photo {
+  box-sizing: border-box;
+  flex: none;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+}
+
+.map-pin.has-photo b {
+  display: none;
+}
+
+.avatar-photo {
+  box-sizing: border-box;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  color: transparent !important;
+  font-size: 0 !important;
+}
+
 /* "Wave" ripple shown on the pin that was just clicked, while its popup
    is open -- makes the live location it's pointing at read as active,
    not just a static dot. */

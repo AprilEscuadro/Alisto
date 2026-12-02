@@ -1026,8 +1026,8 @@
   background-size: cover !important;
   background-position: center !important;
   background-repeat: no-repeat !important;
-  color: transparent;
-  font-size: 0;
+  color: transparent !important;
+  font-size: 0 !important;
 }
 
 .map-popup {
