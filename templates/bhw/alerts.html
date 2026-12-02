@@ -119,9 +119,42 @@
               <td class="address-cell">{{ row.place }}</td>
               <td><span class="badge badge-{{ row.status_class }}">{{ row.status_label }}</span></td>
               <td class="col-actions">
-                <a href="{{ url_for('bhw.alerts', alert=row.id) }}" class="link-btn" title="View details" aria-label="View details for {{ row.name }}">
-                  <i data-lucide="chevron-right"></i>
-                </a>
+                {# Same ⋮ menu as the admin Emergency Logs. "View details" is
+                   the first link in the row, so clicking the row still opens it. #}
+                <div class="row-menu">
+                  <button type="button" class="row-menu-btn" aria-label="Actions for {{ row.name }}" aria-haspopup="true" aria-expanded="false">
+                    <i data-lucide="ellipsis-vertical"></i>
+                  </button>
+                  <div class="row-menu-list" role="menu">
+                    <a role="menuitem" href="{{ url_for('bhw.alerts', alert=row.id) }}">
+                      <i data-lucide="eye"></i> View details
+                    </a>
+                    {% if row.latitude and row.longitude %}
+                    <a role="menuitem" href="{{ url_for('bhw.map_view', focus=row.elder_id) }}">
+                      <i data-lucide="map-pin"></i> View on map
+                    </a>
+                    {% endif %}
+                    {% if row.status == 'active' %}
+                    <form method="POST" action="{{ url_for('bhw.update_alert', alert_id=row.id, action='acknowledge') }}">
+                      <button type="submit" class="text-blue" role="menuitem"><i data-lucide="hand"></i> Acknowledge</button>
+                    </form>
+                    {% elif row.status == 'acknowledged' %}
+                    {# The reason form is in the details panel. #}
+                    <a role="menuitem" class="text-green" href="{{ url_for('bhw.alerts', alert=row.id) }}">
+                      <i data-lucide="circle-check"></i> Resolve
+                    </a>
+                    {% elif row.status == 'resolved' %}
+                    <a role="menuitem" href="{{ url_for('bhw.alerts', alert=row.id) }}">
+                      <i data-lucide="stethoscope"></i> {{ 'Edit reason' if row.reason_confirmed else 'Set reason' }}
+                    </a>
+                    {% endif %}
+                    {% if row.is_open %}
+                    <form method="POST" action="{{ url_for('bhw.update_alert', alert_id=row.id, action='false-alarm') }}" class="js-confirm-false-alarm">
+                      <button type="submit" class="text-red" role="menuitem"><i data-lucide="circle-x"></i> False alarm</button>
+                    </form>
+                    {% endif %}
+                  </div>
+                </div>
               </td>
             </tr>
             {% endfor %}
