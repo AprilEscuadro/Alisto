@@ -79,7 +79,7 @@
             <tr>
               <th class="col-select"><input type="checkbox" id="alertSelectAll" aria-label="Select all alerts on this page" /></th>
               <th>Resident</th>
-              <th>Alert Type</th>
+              <th>Trigger</th>
               <th>Time</th>
               <th>Location</th>
               <th>Status</th>
@@ -111,7 +111,7 @@
               </td>
               <td>
                 <span class="type-cell type-{{ row.type_colour }}">
-                  <i data-lucide="{{ row.type_icon }}"></i> {{ row.type_label }}
+                  <i data-lucide="{{ 'circle-dot' if row.trigger == 'button' else 'mic' }}"></i> {{ row.trigger_label }}
                 </span>
                 <small class="reason-sub {{ 'reason-detected' if not row.reason_confirmed }}">{{ row.reason }}</small>
               </td>
@@ -220,8 +220,8 @@
         </dd>
       </div>
       <div>
-        <dt><i data-lucide="siren"></i> Alert Type</dt>
-        <dd>{{ detail.type_label }}</dd>
+        <dt><i data-lucide="{{ 'circle-dot' if detail.trigger == 'button' else 'mic' }}"></i> Trigger</dt>
+        <dd>{{ detail.trigger_label }}</dd>
       </div>
       <div>
         <dt><i data-lucide="stethoscope"></i> Reason</dt>
@@ -231,12 +231,6 @@
         <dt><i data-lucide="smartphone"></i> Device</dt>
         <dd>{{ detail.device }}</dd>
       </div>
-      {% if detail.trigger_phrase %}
-      <div>
-        <dt><i data-lucide="mic"></i> Detected category</dt>
-        <dd class="trigger-phrase">{{ detail.trigger_phrase }}</dd>
-      </div>
-      {% endif %}
       <div>
         <dt><i data-lucide="message-square-quote"></i> SMS Sent</dt>
         <dd>{{ detail.sms_sent_count }} contact{{ '' if detail.sms_sent_count == 1 else 's' }}</dd>

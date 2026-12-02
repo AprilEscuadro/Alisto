@@ -336,6 +336,10 @@ def _alert_rows(alerts, elders, lookups=True):
             'device': alert.get('device_id') or '—',
             'trigger': trigger,
             'trigger_phrase': ac.trigger_text(alert),
+            # Same wording as the admin Trigger column.
+            'trigger_label': (ac.trigger_text(alert)
+                              or ('Button press' if trigger == 'button'
+                                  else 'Voice trigger')),
             'gps_verified': lat is not None,
             'sms_sent_count': sms_counts.get(alert.get('id'), 0),
             'notes': alert.get('resolution_note') or '',
