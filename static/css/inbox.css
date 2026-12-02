@@ -226,6 +226,27 @@ body.modal-open {
     height: 18px;
 }
 
+/* The other person's photo instead of the type icon (a background on a
+   fixed-size tile, so the picture's proportions never change its size). */
+.type-tile.has-photo {
+    flex-shrink: 0;
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+}
+
+.msg-av {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    margin-right: 6px;
+    border-radius: 50%;
+    vertical-align: middle;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
 .type-support {
     background: var(--ibx-primary-light);
     color: var(--ibx-primary);

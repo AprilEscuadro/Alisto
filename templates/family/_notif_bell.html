@@ -88,6 +88,10 @@
     display: inline-flex; align-items: center; justify-content: center;
   }
   .fam-notif-icon svg { width: 18px; height: 18px; }
+  .fam-notif-icon.has-photo {
+    background-size: cover !important; background-position: center !important;
+    background-repeat: no-repeat !important;
+  }
   .fam-notif-icon.blue  { background: var(--blue-light); color: var(--blue); }
   .fam-notif-icon.red   { background: var(--red-bg); color: #dc2626; }
   .fam-notif-icon.amber { background: var(--amber-bg); color: var(--amber); }
@@ -171,9 +175,14 @@
         a.dataset.id = it.id;
         a.dataset.kind = it.kind;
         a.setAttribute("role", "menuitem");
-        const icon = el("span", "fam-notif-icon " + it.tint);
-        icon.append(el("i"));
-        icon.firstChild.setAttribute("data-lucide", it.icon);
+        const icon = el("span", "fam-notif-icon " + it.tint + (it.photo ? " has-photo" : ""));
+        if (it.photo) {
+          // The person's photo instead of the icon (a background, so its size is fixed).
+          icon.style.backgroundImage = 'url("' + String(it.photo).replace(/"/g, "%22") + '")';
+        } else {
+          icon.append(el("i"));
+          icon.firstChild.setAttribute("data-lucide", it.icon);
+        }
         const body = el("span", "fam-notif-body");
         body.append(el("strong", "", it.title), el("span", "", it.subtitle), el("small", "", it.when));
         const arrow = el("i");

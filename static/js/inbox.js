@@ -42,7 +42,14 @@
         lastUnread: null,
         busy: false,
         recipients: null,
+        photos: {}, // {account id: photo data URL}, sent once by the server
     };
+
+    // CSS value for a person's photo, or "" when they have none.
+    function photoCss(id) {
+        const p = id && state.photos[id];
+        return p ? `url("${String(p).replace(/"/g, "%22")}")` : "";
+    }
 
     const $ = (id) => document.getElementById(id);
     const inboxEl = $("inbox");
@@ -194,8 +201,11 @@
             if (r.status === "resolved") btn.classList.add("is-resolved");
             if (state.open && state.open.kind === r.kind && state.open.id === r.id) btn.classList.add("active");
 
-            const tile = el("span", `type-tile type-${r.type}`);
-            tile.appendChild(icon(TYPE_ICON[r.type] || "message-circle"));
+            // The other person's photo in place of the type icon, when they have one.
+            const photo = r.kind === "thread" ? photoCss(r.with_id) : "";
+            const tile = el("span", `type-tile type-${r.type}${photo ? " has-photo" : ""}`);
+            if (photo) tile.style.backgroundImage = photo;
+            else tile.appendChild(icon(TYPE_ICON[r.type] || "message-circle"));
 
             const text = el("span", "thread-text");
             const top = el("span", "thread-top");
@@ -222,6 +232,7 @@
         try {
             const data = await api("/threads");
             state.threads = data.threads;
+            Object.assign(state.photos, data.photos || {});
             renderList();
         } catch (e) {
             if (!state.threads.length) {
@@ -357,6 +368,12 @@
         const wrap = el("div", `msg ${mine ? "mine" : "theirs"}`);
         if (!mine) {
             const from = el("div", "msg-from");
+            const senderPhoto = photoCss(m.sender_id);
+            if (senderPhoto) {
+                const av = el("span", "msg-av");
+                av.style.backgroundImage = senderPhoto;
+                from.appendChild(av);
+            }
             from.appendChild(el("b", null, m.sender_name || "Unknown"));
             if (m.role_label) from.appendChild(document.createTextNode(` · ${m.role_label}`));
             wrap.appendChild(from);
@@ -376,6 +393,7 @@
             toast(e.message, true);
             return;
         }
+        Object.assign(state.photos, data.photos || {});
         const t = data.thread;
         state.open = { kind: "thread", id: t.id };
         state.openStatus = t.status;
@@ -472,6 +490,7 @@
         try {
             const data = await api(`/threads/${encodeURIComponent(id)}?after=${state.lastMs}`);
             if (!state.open || state.open.id !== id) return; // switched threads meanwhile
+            Object.assign(state.photos, data.photos || {});
             const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
             let added = false;
             data.messages.forEach((m) => {

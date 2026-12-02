@@ -180,11 +180,13 @@ def panel():
     # Messages: every conversation active in the last 7 days, plus any that
     # still has unread messages however old. Read ones show gray.
     try:
-        for t in inbox.list_threads(key):
-            if not t['unread'] and t['last_at'] < window_ms:
-                continue
+        threads = [t for t in inbox.list_threads(key)
+                   if t['unread'] or t['last_at'] >= window_ms]
+        photos = inbox.photos_for(t['with_id'] for t in threads)
+        for t in threads:
             items.append({
                 'id': f"msg:{t['id']}", 'kind': 'message', 'icon': 'message-circle',
+                'photo': photos.get(t['with_id']),
                 'tint': 'blue', 'unread': bool(t['unread']),
                 'title': t['with'] or t['subject'],
                 'subtitle': t['preview'] or t['subject'],

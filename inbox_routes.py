@@ -187,7 +187,8 @@ def unread():
 @login_required_json
 def threads():
     rows = inbox.list_threads(_me()['key'])
-    return jsonify(success=True, threads=rows, unread=sum(r['unread'] for r in rows))
+    return jsonify(success=True, threads=rows, unread=sum(r['unread'] for r in rows),
+                   photos=inbox.photos_for(r['with_id'] for r in rows))
 
 
 @inbox_bp.route('/threads/<thread_id>')
@@ -207,7 +208,9 @@ def thread(thread_id):
     inbox.mark_read(ref, data, me['key'])
     view = inbox.thread_view(ref.id, data, me['key'])
     view['unread'] = 0
-    return jsonify(success=True, thread=view, messages=rows, me=me['key'])
+    photos = inbox.photos_for([view['with_id']] + [m['sender_id'] for m in rows])
+    return jsonify(success=True, thread=view, messages=rows, me=me['key'],
+                   photos=photos)
 
 
 @inbox_bp.route('/threads/<thread_id>/messages', methods=['POST'])

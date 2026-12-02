@@ -182,12 +182,17 @@ def _message_items(user_id, role, only_unread=False):
     page = 'bhw.inbox' if role == 'bhw' else 'admin.inbox'
     window_ms = (datetime.now(timezone.utc) -
                  timedelta(days=FEED_DAYS)).timestamp() * 1000
-    items = []
+    kept = []
     for t in inbox.list_threads(key):
         if only_unread and not t['unread']:
             continue
         if not t['unread'] and t['last_at'] < window_ms:
             continue
+        kept.append(t)
+    # The other person's photo (looked up once per person, cached).
+    photos = {} if only_unread else inbox.photos_for(t['with_id'] for t in kept)
+    items = []
+    for t in kept:
         items.append(_item(
             f"msg:{t['id']}", 'message', 'message-circle', 'tint-blue',
             bool(t['unread']), t['with'] or t['subject'],
@@ -195,7 +200,8 @@ def _message_items(user_id, role, only_unread=False):
             ac.fmt_time(datetime.fromtimestamp(
                 t['last_at'] / 1000, tz=timezone.utc))
             if t['last_at'] else '',
-            t['last_at'], url_for(page, t=t['id'])))
+            t['last_at'], url_for(page, t=t['id']),
+            photo=photos.get(t['with_id'])))
     return items
 
 

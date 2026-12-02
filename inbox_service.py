@@ -111,9 +111,13 @@ def too_fast(session):
 
 def thread_view(doc_id, t, key):
     """Thread dict -> what the page needs (JSON safe)."""
-    others = [p for k, p in (t.get('participants') or {}).items() if k != key]
+    other_pairs = [(k, p) for k, p in (t.get('participants') or {}).items() if k != key]
+    others = [p for _, p in other_pairs]
     return {
         'id': doc_id,
+        # account id of the person on the other side (their photo is looked up
+        # with photos_for()); '' when it is the admin team
+        'with_id': next((k for k, _ in other_pairs if k != ADMIN_KEY), ''),
         'thread_no': t.get('thread_no') or '',
         'type': t.get('type') or 'support',
         'type_label': TYPES.get(t.get('type'), 'Message'),
@@ -138,6 +142,41 @@ def list_threads(key):
         rows.append(thread_view(doc.id, doc.to_dict() or {}, key))
     rows.sort(key=lambda r: r['last_at'], reverse=True)
     return rows
+
+
+PHOTO_CACHE_SECONDS = 300
+_photo_cache = {}     # user_id -> (time read, data URL or None)
+
+
+def photos_for(user_ids):
+    """{user_id: photo data URL} for the accounts that have a profile photo.
+
+    Looked up once per person and kept for 5 minutes (accounts without a photo
+    are remembered too), so opening the inbox or the bell does not re-read the
+    same accounts. Callers send this map once instead of repeating the photo
+    on every row."""
+    now = time.time()
+    out, missing = {}, []
+    for uid in {u for u in user_ids if u and u != ADMIN_KEY}:
+        hit = _photo_cache.get(uid)
+        if hit and now - hit[0] < PHOTO_CACHE_SECONDS:
+            if hit[1]:
+                out[uid] = hit[1]
+        else:
+            missing.append(uid)
+    if missing:
+        try:
+            refs = [db.collection('user_account').document(u) for u in missing]
+            for doc in db.get_all(refs):
+                encoded = ((doc.to_dict() or {}).get('photoBase64')
+                           if doc.exists else None)
+                url = f'data:image/jpeg;base64,{encoded}' if encoded else None
+                _photo_cache[doc.id] = (now, url)
+                if url:
+                    out[doc.id] = url
+        except Exception as e:
+            print(f'[inbox] photos: {e}')
+    return out
 
 
 def unread_total(key, use_cache=False):
