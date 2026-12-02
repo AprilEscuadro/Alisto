@@ -23,7 +23,7 @@
       <strong>Notifications</strong>
       <span class="fam-notif-head-right">
         <span class="fam-notif-chip" id="famNotifChip" hidden></span>
-        <button type="button" class="fam-notif-markall" id="famNotifMarkAll" hidden>
+        <button type="button" class="fam-notif-markall" id="famNotifMarkAll" disabled>
           Mark all as read
         </button>
       </span>
@@ -64,8 +64,7 @@
     font: inherit; font-size: 12px; font-weight: 700; color: var(--blue);
   }
   .fam-notif-markall:hover { text-decoration: underline; }
-  .fam-notif-markall:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
-  .fam-notif-markall[hidden] { display: none; }
+  .fam-notif-markall:disabled { color: var(--muted); opacity: 0.6; cursor: default; text-decoration: none; }
   .fam-notif-chip {
     font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
     background: var(--amber-bg); color: var(--amber);
@@ -199,8 +198,9 @@
         if (!data.success) throw new Error();
         chip.textContent = `${data.unread_count} unread`;
         chip.hidden = !data.unread_count;
-        // An emergency still waiting for a response can't be marked read here.
-        markAll.hidden = !data.items.some((it) => it.unread && it.kind !== "alert");
+        // Always shown; grayed out when there is nothing to mark. An emergency
+        // still waiting for a response can't be marked read here.
+        markAll.disabled = !data.items.some((it) => it.unread && it.kind !== "alert");
         setCount(data.unread_count);
         render(data.items);
       } catch (e) {
@@ -241,8 +241,7 @@
         const data = await res.json();
         if (data.success) setCount(data.count);
       } catch (err) { /* offline: the list below just stays as it was */ }
-      markAll.disabled = false;
-      openPanel(); // redraw: read items turn gray
+      openPanel(); // redraw: read items turn gray, button re-evaluates
     });
 
     function closePanel() {
