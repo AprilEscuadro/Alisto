@@ -224,6 +224,7 @@
     set('rsp_rev_agency', val('agency'));
     set('rsp_rev_position', val('position'));
     set('rsp_rev_agency_id', val('agency_id_number'));
+    set('bhw_rev_valid_id', file ? `${file.name} (${formatSize(file.size)})` : '');
   }
 
   // ---------- Public functions (called from register.html) ----------
